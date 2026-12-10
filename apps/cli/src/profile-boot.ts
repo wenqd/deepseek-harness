@@ -238,6 +238,10 @@ export interface ResolvedProfileRuntime {
   profile: Profile
   /** Absolute package.json path of the application's dsh installation. */
   installAnchor: string
+  //AI-GENERATED-BEGIN
+  /** 溯源: app/patches/dsh@0.2.3-alpha.2.patch —— 应用自有的补丁组合，供后续配置编辑与 HMR 使用。 */
+  readPatches?: ProfileContext['readPatches']
+  //AI-GENERATED-END
 }
 
 /** Options for {@link runProfile}. */
@@ -324,6 +328,10 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
     const profileContext: ProfileContext = {
       name: options.profile,
       ...(options.packageManager === undefined ? {} : { packageManager: options.packageManager }),
+      //AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh@0.2.3-alpha.2.patch —— 应用自有补丁组合透传进 ProfileContext
+      ...(options.resolvedProfile?.readPatches === undefined ? {} : { readPatches: options.resolvedProfile.readPatches }),
+      //AI-GENERATED-END
       dir: composed.profile.dir, patchPath: composed.profile.patchPath,
       installAnchor: options.resolvedProfile?.installAnchor ?? INSTALL_ANCHOR,
       startedBundles: composed.profile.layers.map(layer => layer.packageName),

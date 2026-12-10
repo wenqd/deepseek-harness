@@ -114,6 +114,11 @@ interface CompiledResolution {
   readonly installationPaths: readonly string[]
   readonly linkedPaths: readonly string[]
   readonly localPackageNames: ReadonlySet<string>
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-app-boot@0.2.3-alpha.2.patch —— 桌面钉扎运行时的核心包名集合，
+  // 这些包永远走 installation 拦截，不被 Profile 本地包或 optional bundle 顶替。
+  readonly desktopPackages: ReadonlySet<string>
+  //AI-GENERATED-END
   readonly esmRoutes: ResolutionRoutes
   readonly cjsRoutes: ResolutionRoutes
 }
@@ -198,7 +203,19 @@ function prefixes(path: string): readonly string[] {
 }
 
 function compileResolution(resolution: RuntimeResolution): CompiledResolution {
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-app-boot@0.2.3-alpha.2.patch —— 桌面产品独占一份钉扎的官方
+  // 运行时：共享 Profile 里 optional bundle 提升的其他发行版不得顶替核心服务。
+  // CLI profile 保留上游的本地包优先语义。
+  // 注意：此处硬编码产品包名属产品接线，上游 merge 时的预期冲突点。
+  const desktop = resolution.entries.some(entry => entry.scope === 'installation' &&
+    ['dsh-desktop-next', 'dsh-plugin-desktop-beta'].includes(entry.name))
+  //AI-GENERATED-END
   return {
+    //AI-GENERATED-BEGIN
+    desktopPackages: new Set(desktop ? resolution.entries.filter(entry => entry.scope === 'installation' &&
+      /^@deepseek-ai\/(?:dsh(?:-.+)?|cordis(?:-plugin-.+)?|schemastery|cosmokit)$/.test(entry.name)).map(entry => entry.name) : []),
+    //AI-GENERATED-END
     entries: new Map(resolution.entries.map(entry => [entry.name, { ...entry, realDir: canonicalPath(entry.packageDir) }])),
     profilesDir: resolution.profilesDir,
     profileDir: resolution.profileDir,
@@ -574,6 +591,19 @@ class ResolutionRouter {
     const name = barePackageName(request)
     if (name === undefined) return undefined
 
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-app-boot@0.2.3-alpha.2.patch —— 钉扎运行时的核心包
+    // 直接走 installation 拦截，先于自引用/本地包判定。
+    if (resolution.desktopPackages.has(name)) {
+      const desktopEntry = resolution.entries.get(name)
+      if (desktopEntry !== undefined) {
+        const state = { route: { kind: 'interception' as const, entry: desktopEntry, after: layer.after } }
+        if (memo) requests.set(request, state)
+        return state
+      }
+    }
+    //AI-GENERATED-END
+
     if (parentRoutes.selfReferenceName === undefined || !memo) {
       parentRoutes.selfReferenceName = selfReferenceName(parent)
     }
@@ -680,6 +710,11 @@ class ResolutionRouter {
     const name = barePackageName(request)
     const { layer } = parentRoutes
     if (name === undefined || layer.kind !== 'profile' || !layer.active || !resolution.localPackageNames.has(name)) return undefined
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-app-boot@0.2.3-alpha.2.patch —— 钉扎运行时的核心包
+    // 永远不算 Profile 本地包。
+    if (resolution.desktopPackages.has(name)) return undefined
+    //AI-GENERATED-END
     const state = { route: { kind: 'native' as const } }
     parentRoutes.requests.set(request, state)
     return state

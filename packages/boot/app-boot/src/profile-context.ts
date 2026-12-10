@@ -13,6 +13,15 @@ export interface ProfilePnpmInvocation {
 
 /** Current profile facts; scheduling and mutation belong to their callers. */
 export interface ProfileContext {
+  //AI-GENERATED-BEGIN
+  /**
+   * 溯源: app/patches/dsh-app-boot@0.2.3-alpha.2.patch —— 嵌入式启动器自有的补丁组合，
+   * 管理操作与 HMR 共用。
+   * @param profilePatches 待组合的暂存 profile 补丁文档（替代磁盘上的那份）；
+   * 未暂存编辑的调用方省略。
+   */
+  readonly readPatches?: (profilePatches?: readonly PatchOptions[]) => readonly PatchOptions[]
+  //AI-GENERATED-END
   readonly name: string
   /** Packaged applications supply their bundled runtime instead of a PATH executable. */
   readonly packageManager?: ProfilePnpmInvocation
@@ -73,6 +82,12 @@ export function readBundlePatches(binName: string, context: ProfileContext, init
  * @throws When a present patch file or any overlay file is missing, unreadable, or not a patch list.
  */
 export function readProfilePatches(binName: string, context: ProfileContext, initialProfile?: Profile): PatchOptions[] {
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-app-boot@0.2.3-alpha.2.patch —— 嵌入式启动器自有过滤后的
+  // bundle 图与最终平台 overlay；暂存的补丁文档仍须送达：配置编辑器在持久化前先组合
+  // 本次编辑，并据该组合判定写入。
+  if (context.readPatches !== undefined) return structuredClone(context.readPatches(initialProfile?.patches))
+  //AI-GENERATED-END
   const patches = structuredClone([
     ...readBundlePatches(binName, context, initialProfile),
     ...(initialProfile?.patches ?? loadOptionalPatches(binName, context.patchPath) ?? []),
