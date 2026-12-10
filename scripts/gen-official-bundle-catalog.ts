@@ -5,7 +5,10 @@ import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import type { DshBundleManifest, LocalizedText } from '../packages/util/package-manifest/src/types.ts'
-import { ON_DEMAND_BUNDLES } from '../packages/util/official-bundles/src/bundles.ts'
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-official-bundles@0.2.3-alpha.2.patch —— 桌面产品额外目录成员
+import { DESKTOP_ON_DEMAND_CATALOG_EXTRA, ON_DEMAND_BUNDLES } from '../packages/util/official-bundles/src/bundles.ts'
+//AI-GENERATED-END
 import type { OfficialBundleCatalogEntry } from '../packages/util/official-bundles/src/index.ts'
 import { readPluginMeta, resolvePluginResource } from '../packages/boot/app-boot/src/package-meta.ts'
 import { assertBundlePlatform, UnsupportedBundlePlatformError } from '../packages/boot/app-boot/src/bundle-platform.ts'
@@ -20,7 +23,13 @@ const OUTPUT = 'packages/util/official-bundles/src/catalog.generated.ts'
  * @param names - Catalog admission list; defaults to the installation-owned list.
  * @returns Offline entries in admission order, with metadata from the owning packages.
  */
-export function generateOfficialBundleCatalog(root: string, names: readonly string[] = ON_DEMAND_BUNDLES): OfficialBundleCatalogEntry[] {
+export function generateOfficialBundleCatalog(
+  root: string,
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-official-bundles@0.2.3-alpha.2.patch —— 默认名单附加桌面连接器目录成员
+  names: readonly string[] = [...ON_DEMAND_BUNDLES, ...DESKTOP_ON_DEMAND_CATALOG_EXTRA],
+  //AI-GENERATED-END
+): OfficialBundleCatalogEntry[] {
   if (names.length === 0 || new Set(names).size !== names.length) throw new Error('Official on-demand catalog must contain distinct package names')
   const manifests = new Map<string, { path: string; private: boolean; bundle: boolean; platforms?: DshBundleManifest['platforms']; runtime: string[] }>()
   for (const path of globSync(['packages/*/*/package.json', 'apps/*/package.json', 'vendor/*/package.json'], { cwd: root }).map(path => path.replaceAll('\\', '/')).sort()) {

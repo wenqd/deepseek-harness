@@ -158,7 +158,7 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml",
-      "listedByDefault": false
+      "listedByDefault": true
     },
     "client": {
       "inject": [

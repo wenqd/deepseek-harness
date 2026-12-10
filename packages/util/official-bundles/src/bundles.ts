@@ -80,3 +80,21 @@ export const ON_DEMAND_BUNDLES: readonly string[] = [
   '@deepseek-ai/dsh-subagent-claude-code',
   '@deepseek-ai/dsh-subagent-codex',
 ]
+
+//AI-GENERATED-BEGIN
+/**
+ * 溯源: app/patches/dsh-official-bundles@0.2.3-alpha.2.patch ——
+ * 桌面产品把本发行版随附的官方连接器插件列入按需目录（offer 而不默认列出）。
+ * 只扩展目录生成器的输入，不进 ON_DEMAND_BUNDLES（后者还决定 release 家族成员，
+ * 影响面超出原补丁）。
+ */
+export const DESKTOP_ON_DEMAND_CATALOG_EXTRA: readonly string[] = [
+  '@deepseek-ai/dsh-linear',
+  '@deepseek-ai/dsh-notion',
+  '@deepseek-ai/dsh-tencent-docs',
+  '@deepseek-ai/dsh-feishu',
+  '@deepseek-ai/dsh-wecom',
+  '@deepseek-ai/dsh-tencent-meeting',
+  '@deepseek-ai/dsh-dingtalk',
+]
+//AI-GENERATED-END

@@ -1,0 +1,34 @@
+#AI-GENERATED-BEGIN
+# 溯源: app/patches/dsh-experimental-subagent-oar@0.2.3-alpha.2.patch
+# DSH Desktop ships this provider as an optional bundle. The rows are the
+# README's example composition: Codex and Claude Code providers and the
+# subagent_oar tool. Claude Code runs in acceptEdits instead of the example's
+# dontAsk: it can change files in the task's directory, as Codex can in its
+# workspace-write sandbox, and anything else that would ask for approval is
+# refused.
+- insert:
+    - id: experimental-subagent-oar-codex
+      name: '@deepseek-ai/dsh-experimental-subagent-oar'
+      config:
+        runtime: codex
+        providerName: oar-codex
+        launchArgs:
+          - -c
+          - sandbox_mode="workspace-write"
+    - id: experimental-subagent-oar-claude
+      name: '@deepseek-ai/dsh-experimental-subagent-oar'
+      config:
+        runtime: claude
+        providerName: oar-claude
+        launchArgs:
+          - --permission-mode
+          - acceptEdits
+          - --permission-prompts
+          - none
+    - id: tool-subagent-oar
+      name: '@deepseek-ai/dsh-experimental-tool-subagent-oar'
+      config:
+        providers:
+          codex: oar-codex
+          claude: oar-claude
+#AI-GENERATED-END
