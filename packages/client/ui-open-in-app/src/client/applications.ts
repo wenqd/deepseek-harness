@@ -36,5 +36,10 @@ export const APP_LABEL_KEY: Record<string, OpenInAppKey | undefined> = {
   windowsterminal: 'app.windowsterminal',
   gitbash: 'app.gitbash',
   gnometerminal: 'app.gnometerminal',
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-open-in-app@0.2.3-alpha.2.patch —— 新增 Linux 终端标签映射
+  ptyxis: 'app.ptyxis',
+  gnomeconsole: 'app.gnomeconsole',
+  //AI-GENERATED-END
   konsole: 'app.konsole',
 }

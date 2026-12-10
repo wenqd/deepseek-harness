@@ -31,6 +31,21 @@ const RECOVERY_CONFIRMATION_MS = 2_000
 /** Minimum visible time for the connecting pill; shorter attempts read as flicker. */
 const CONNECTING_MIN_VISIBLE_MS = 800
 
+//AI-GENERATED-BEGIN
+/**
+ * 溯源: app/patches/dsh-client-ui-settings-general@0.2.3-alpha.2.patch ——
+ * 桌面设置分类自绘显示器图标（上游 primitives 无此字形）。
+ */
+function IconDesktopSettings({ size = 16, className }: { size?: number, className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M5 14h6M8 11.5V14" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+    </svg>
+  )
+}
+//AI-GENERATED-END
+
 /** Nav glyph by section id; unknown ids fall back to the settings gear. */
 function navIcon(id: string) {
   if (id === 'account') return <IconUserOutlineMedium size={16} />
@@ -39,6 +54,10 @@ function navIcon(id: string) {
   if (id === 'plugins') return <IconPersonalizationOutlineMedium size={16} />
   if (id === 'archived-sessions') return <IconArchiveOutlineMedium size={16} />
   if (id === 'remote-connection') return <IconRemoteConnectionOutlineMedium size={16} />
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-client-ui-settings-general@0.2.3-alpha.2.patch —— desktop 分类用显示器图标
+  if (id === 'desktop') return <IconDesktopSettings size={16} />
+  //AI-GENERATED-END
   return <IconSettingsOutlineMedium size={16} />
 }
 

@@ -203,7 +203,10 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
       <div className={css.listPane}>
         <div className={css.pageScroll}>
           <div className={css.pageContent}>
-            <div className={css.pageHeading}>
+            {/*AI-GENERATED-BEGIN*/}
+            {/* 溯源: app/patches/dsh-client-ui-schedule@0.2.3-alpha.2.patch —— 页头作为 Electron 拖窗区域 */}
+            <div className={css.pageHeading} data-window-drag>
+            {/*AI-GENERATED-END*/}
               <h1 ref={headingRef} tabIndex={-1}>{t('title')}</h1>
               <div className={css.creationActions}>
                 <span className={css.createGroup} role="group" aria-label={t('host.create')}>

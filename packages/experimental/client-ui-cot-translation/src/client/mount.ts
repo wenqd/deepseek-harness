@@ -54,6 +54,11 @@ async function registerUi(ctx: Context, lifetime: AbortController): Promise<void
     throw error
   }
   if (initial === undefined) return
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-experimental-client-ui-cot-translation@0.2.3-alpha.2.patch ——
+  // 桌面环境无 remote-access 授权时静默跳过，不抛错中断挂载
+  if (!initial.ok && initial.error?.code === 'remote-access/denied') return
+  //AI-GENERATED-END
   if (!initial.ok) throw initial.error
   const preferences = createSnapshotStore(initial.value.preferences)
   const translationLimit = createSnapshotStore(initial.value.maxTextChars)

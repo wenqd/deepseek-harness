@@ -34,6 +34,11 @@ const PRODUCT_NAMES = {
   'app.windowsterminal': 'Windows Terminal',
   'app.gitbash': 'Git Bash',
   'app.gnometerminal': 'GNOME Terminal',
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-open-in-app@0.2.3-alpha.2.patch —— 新增 Linux 终端产品名
+  'app.ptyxis': 'Ptyxis',
+  'app.gnomeconsole': 'GNOME Console',
+  //AI-GENERATED-END
   'app.konsole': 'Konsole',
 } as const
 
