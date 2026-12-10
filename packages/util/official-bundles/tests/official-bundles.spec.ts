@@ -9,11 +9,14 @@ import { DESKTOP_ON_DEMAND_CATALOG_EXTRA } from '../src/bundles.ts'
 
 describe('Official on-demand catalog', () => {
   //AI-GENERATED-BEGIN
-  // 溯源: dsh-official-bundles@0.2.3-alpha.2.patch —— 行为变更：目录在两个原生 subagent
-  // 之外附加桌面随附的 7 个官方连接器（offer 而不默认列出）；ON_DEMAND_BUNDLES 本体不变。
+  // 溯源: dsh-official-bundles@0.2.3-alpha.2.patch —— 行为变更：按需名单与离线目录
+  // 在两个原生 subagent 之外附加桌面随附的 7 个官方连接器（原补丁对两者均 push）。
   it('offers the two native subagent integrations plus the desktop connector catalog with offline localized metadata', () => {
-    expect(ON_DEMAND_BUNDLES).toEqual(['@deepseek-ai/dsh-subagent-claude-code', '@deepseek-ai/dsh-subagent-codex'])
-    expect(OFFICIAL_ON_DEMAND_CATALOG.map(entry => entry.packageName)).toEqual([...ON_DEMAND_BUNDLES, ...DESKTOP_ON_DEMAND_CATALOG_EXTRA])
+    expect(ON_DEMAND_BUNDLES).toEqual([
+      '@deepseek-ai/dsh-subagent-claude-code', '@deepseek-ai/dsh-subagent-codex',
+      ...DESKTOP_ON_DEMAND_CATALOG_EXTRA,
+    ])
+    expect(OFFICIAL_ON_DEMAND_CATALOG.map(entry => entry.packageName)).toEqual(ON_DEMAND_BUNDLES)
     //AI-GENERATED-END
     for (const entry of OFFICIAL_ON_DEMAND_CATALOG) {
       expect(entry.meta.icon).toMatch(/^data:image\/svg\+xml;base64,/)

@@ -75,18 +75,10 @@ export const OPTIONAL_BUNDLES: readonly string[] = [
   '@deepseek-ai/dsh-deepseek-chat-import',
 ]
 
-/** Public DSH release members available through the ordinary on-demand bundle installer. */
-export const ON_DEMAND_BUNDLES: readonly string[] = [
-  '@deepseek-ai/dsh-subagent-claude-code',
-  '@deepseek-ai/dsh-subagent-codex',
-]
-
 //AI-GENERATED-BEGIN
 /**
  * 溯源: app/patches/dsh-official-bundles@0.2.3-alpha.2.patch ——
  * 桌面产品把本发行版随附的官方连接器插件列入按需目录（offer 而不默认列出）。
- * 只扩展目录生成器的输入，不进 ON_DEMAND_BUNDLES（后者还决定 release 家族成员，
- * 影响面超出原补丁）。
  */
 export const DESKTOP_ON_DEMAND_CATALOG_EXTRA: readonly string[] = [
   '@deepseek-ai/dsh-linear',
@@ -98,3 +90,14 @@ export const DESKTOP_ON_DEMAND_CATALOG_EXTRA: readonly string[] = [
   '@deepseek-ai/dsh-dingtalk',
 ]
 //AI-GENERATED-END
+
+/** Public DSH release members available through the ordinary on-demand bundle installer. */
+export const ON_DEMAND_BUNDLES: readonly string[] = [
+  '@deepseek-ai/dsh-subagent-claude-code',
+  '@deepseek-ai/dsh-subagent-codex',
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-official-bundles@0.2.3-alpha.2.patch —— 桌面随附的 7 个官方
+  // 连接器同时进入按需安装名单与离线目录（原补丁对两者均 push）。
+  ...DESKTOP_ON_DEMAND_CATALOG_EXTRA,
+  //AI-GENERATED-END
+]
