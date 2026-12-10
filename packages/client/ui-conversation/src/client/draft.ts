@@ -65,6 +65,15 @@ const snapshotSchema = z.object({
  */
 export function resolveDraftInput(input: DraftInput): DraftSnapshot {
   if (typeof input === 'string') return { text: input, references: [] }
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-conversation@0.2.3-alpha.2.patch ——
+  // 防御畸形结构化输入（非对象/缺 text/references），回退安全空快照而非抛错
+  const loose = input as { text?: unknown, references?: unknown } | null
+  if (typeof loose !== 'object' || loose === null
+    || typeof loose.text !== 'string' || !Array.isArray(loose.references)) {
+    return { text: typeof loose?.text === 'string' ? loose.text : '', references: [] }
+  }
+  //AI-GENERATED-END
   return {
     text: input.text,
     references: input.references.map(copyReference),

@@ -216,7 +216,11 @@ export class DraftEditorRuntime {
    * @param undoable - record the replacement as a separate undo step.
    */
   setDraft(text: string, undoable = false): void {
-    const clean = text.replace(REFERENCE_PLACEHOLDER_RE, '')
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-client-ui-conversation@0.2.3-alpha.2.patch ——
+    // 防御非字符串 draft（外部注入/异常状态），按空串处理避免 .replace 抛错
+    const clean = (typeof text === 'string' ? text : '').replace(REFERENCE_PLACEHOLDER_RE, '')
+    //AI-GENERATED-END
     if (clean === this.projection.clipboardText && this.projection.occurrences.length === 0 && this.projection.quotes.length === 0) return
     if (undoable) this.keepUndoBaseline()
     this.editor.update(() => {

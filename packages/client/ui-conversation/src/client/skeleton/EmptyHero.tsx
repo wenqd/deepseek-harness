@@ -155,7 +155,9 @@ export function HeroShell({ t, renderSlot, headline, children }: HeroShellProps)
           <span className={css.titleGroup}>
             {/* Own element: keeps the headline text addressable apart from the badge. */}
             <span>{headline ?? t('hero.headline')}</span>
-            {headline === undefined && <span className={css.previewBadge}>{t('hero.preview')}</span>}
+            {/*AI-GENERATED-BEGIN*/}
+            {/* 溯源: app/patches/dsh-client-ui-conversation@0.2.3-alpha.2.patch —— 去品牌：移除「预览版」徽章 */}
+            {/*AI-GENERATED-END*/}
           </span>
         </div>
         <div className={css.body}>

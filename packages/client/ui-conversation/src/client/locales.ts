@@ -20,7 +20,10 @@ export const zh = {
   'placeholder.plan': PLAN_NEXT_ACTION_ZH,
   'placeholder.default': '发消息或创建任务, / 调用指令, @ 文件或对话',
   'placeholder.unavailable': '会话不可用',
-  'placeholder.hero': '描述你想要构建的内容, / 调用指令, @ 文件或对话',
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-conversation@0.2.3-alpha.2.patch —— 去品牌：办公化占位文案
+  'placeholder.hero': '描述你的任务，@ 引用资料，/ 调用技能',
+  //AI-GENERATED-END
   'placeholder.workspace': '选择一个工作区开始',
   'placeholder.steerQueue': 'Cmd/Ctrl+Enter 插话发送全部排队消息',
   'input.commands': '添加文件或调用指令',
@@ -77,7 +80,10 @@ export const zh = {
   'settings.enter.description': '智能体运行时 Enter 键和发送按钮的行为；Cmd/Ctrl+Enter 使用另一行为',
   'settings.enter.queue': '排队发送',
   'settings.enter.steer': '插话发送',
-  'hero.headline': '探索未至之境',
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-client-ui-conversation@0.2.3-alpha.2.patch —— 去品牌：办公化主标题
+  'hero.headline': '今天想处理点什么？',
+  //AI-GENERATED-END
   'hero.preview': '预览版',
   'hero.chooseWorkspace': '选择工作区',
   'header.more': '更多操作',
@@ -427,7 +433,10 @@ export const en = {
   'placeholder.plan': PLAN_NEXT_ACTION_EN,
   'placeholder.default': 'Message or run a task, / commands, @ files or sessions',
   'placeholder.unavailable': 'Session unavailable',
-  'placeholder.hero': 'Describe what you want to build, / commands, @ files or sessions',
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-client-ui-conversation@0.2.3-alpha.2.patch —— 去品牌：办公化占位文案
+  'placeholder.hero': 'Describe your task, @ reference materials, / invoke skills',
+  //AI-GENERATED-END
   'placeholder.workspace': 'Choose a workspace to start',
   'placeholder.steerQueue': 'Cmd/Ctrl+Enter steers all queued messages',
   'input.commands': 'Add files or run commands',
@@ -484,7 +493,10 @@ export const en = {
   'settings.enter.description': 'What Enter and the Send button do while the agent is running; Cmd/Ctrl+Enter uses the other behavior',
   'settings.enter.queue': 'Queue',
   'settings.enter.steer': 'Steer',
-  'hero.headline': 'Into the Unknown',
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-client-ui-conversation@0.2.3-alpha.2.patch —— 去品牌：办公化主标题
+  'hero.headline': 'What shall we work on today?',
+  //AI-GENERATED-END
   'hero.preview': 'Preview',
   'hero.chooseWorkspace': 'Choose workspace',
   'header.more': 'More actions',
@@ -890,7 +902,10 @@ export const ja = {
   'settings.enter.description': 'エージェントの実行中にEnterキーと送信ボタンが行う動作。Cmd/Ctrl+Enterではもう一方の動作になります',
   'settings.enter.queue': 'キュー',
   'settings.enter.steer': '指示を変更',
-  'hero.headline': '未知への挑戦',
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-client-ui-conversation@0.2.3-alpha.2.patch —— 去品牌：办公化主标题
+  'hero.headline': '今日は何に取り組みますか？',
+  //AI-GENERATED-END
   'hero.preview': 'プレビュー',
   'hero.chooseWorkspace': 'ワークスペースを選択',
   'header.more': 'その他の操作',
@@ -1294,7 +1309,10 @@ export const es = {
   'settings.enter.description': 'Qué hacen los botones Intro y Enviar mientras el agente se está ejecutando; Cmd/Ctrl+Enter usa el otro comportamiento',
   'settings.enter.queue': 'cola',
   'settings.enter.steer': 'Redirigir',
-  'hero.headline': 'Hacia lo desconocido',
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-client-ui-conversation@0.2.3-alpha.2.patch —— 去品牌：办公化主标题
+  'hero.headline': '¿En qué trabajamos hoy?',
+  //AI-GENERATED-END
   'hero.preview': 'Vista previa',
   'hero.chooseWorkspace': 'Elige espacio de trabajo',
   'header.more': 'Más acciones',
@@ -1700,7 +1718,10 @@ export const fr = {
   'settings.enter.description': "Ce que font Entrée et le bouton Envoyer pendant l'exécution de l'agent ; Cmd/Ctrl+Entrée utilise l'autre comportement",
   'settings.enter.queue': "File d'attente",
   'settings.enter.steer': 'Guider',
-  'hero.headline': "Dans l'inconnu",
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-client-ui-conversation@0.2.3-alpha.2.patch —— 去品牌：办公化主标题
+  'hero.headline': "Sur quoi travaillons-nous aujourd'hui ?",
+  //AI-GENERATED-END
   'hero.preview': 'Aperçu',
   'hero.chooseWorkspace': 'Choisir un espace de travail',
   'header.more': 'Autres actions',

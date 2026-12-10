@@ -3,7 +3,9 @@ import { memo, useEffect, useState } from 'react'
 import { TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import { formatRunDuration, LIVE_RUN_CLOCK_INTERVAL_MS } from './message-chrome.ts'
-import { RunningWhaleTail } from './RunningWhaleTail.tsx'
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-client-ui-chat@0.2.3-alpha.2.patch —— 鲸尾动画已移除，导入随之删除
+//AI-GENERATED-END
 import a11yCss from './accessibility.module.css'
 import css from './ChatView.module.css'
 
@@ -40,7 +42,10 @@ export const RunningStatus = memo(function RunningStatus({ startTime, paused, ho
       )}
       <span className={css.runningDivider} aria-hidden="true" />
       <span className={css.runningContent}>
-        <RunningWhaleTail />
+        {/*AI-GENERATED-BEGIN*/}
+        {/* 溯源: app/patches/dsh-client-ui-chat@0.2.3-alpha.2.patch —— 去品牌：移除鲸尾动画 */}
+        {null}
+        {/*AI-GENERATED-END*/}
         <TextShimmer active={!holding} className={css.runningText}>{label}</TextShimmer>
       </span>
     </div>

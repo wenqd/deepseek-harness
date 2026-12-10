@@ -97,8 +97,11 @@ export const zh = {
   'chat.retryOlder': '重新加载',
   'chat.historyStart': '已到会话开头',
   'chat.toBottom': '回到底部',
-  'chat.deepDiving': '深度求索中',
-  'chat.deepDivingFor': '深度求索中，用时 {duration} ···',
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-chat@0.2.3-alpha.2.patch —— 去品牌：深度求索中→正在思考中
+  'chat.deepDiving': '正在思考中',
+  'chat.deepDivingFor': '正在思考中，用时 {duration} ···',
+  //AI-GENERATED-END
   'chat.turnNavigation.label': '轮次导航',
   'chat.turnNavigation.jump': '跳转到第 {turn} 轮',
   'chat.turnNavigation.jumpLoad': '加载并跳转到第 {turn} 轮',
@@ -314,8 +317,11 @@ export const en = {
   'chat.retryOlder': 'Retry loading',
   'chat.historyStart': 'Start of conversation',
   'chat.toBottom': 'Back to bottom',
-  'chat.deepDiving': 'Deep diving',
-  'chat.deepDivingFor': 'Deep diving for {duration} ···',
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-client-ui-chat@0.2.3-alpha.2.patch —— 去品牌：Deep diving→Thinking
+  'chat.deepDiving': 'Thinking',
+  'chat.deepDivingFor': 'Thinking for {duration} ···',
+  //AI-GENERATED-END
   'chat.turnNavigation.label': 'Turn navigation',
   'chat.turnNavigation.jump': 'Jump to turn {turn}',
   'chat.turnNavigation.jumpLoad': 'Load and jump to turn {turn}',
