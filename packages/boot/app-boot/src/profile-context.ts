@@ -86,7 +86,7 @@ export function readProfilePatches(binName: string, context: ProfileContext, ini
   // 溯源: app/patches/dsh-app-boot@0.2.3-alpha.2.patch —— 嵌入式启动器自有过滤后的
   // bundle 图与最终平台 overlay；暂存的补丁文档仍须送达：配置编辑器在持久化前先组合
   // 本次编辑，并据该组合判定写入。
-  if (context.readPatches !== undefined) return structuredClone(context.readPatches(initialProfile?.patches))
+  if (context.readPatches !== undefined) return structuredClone(context.readPatches(initialProfile?.patches)) as PatchOptions[]
   //AI-GENERATED-END
   const patches = structuredClone([
     ...readBundlePatches(binName, context, initialProfile),

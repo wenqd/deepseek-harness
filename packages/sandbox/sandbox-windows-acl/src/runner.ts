@@ -168,6 +168,8 @@ function allocWindowlessConsole(koffi: Koffi, kernel32: KoffiLibrary): boolean {
     return false
   }
   const result = [0]
+  // try/catch 跨块不定型：绑定失败已在 catch 返回，此处显式守卫
+  if (allocate === undefined) return false
   // mode 2 = 无窗口控制台；useShowWindow/showWindow 0 = 不显示窗口（照补丁数值）。
   return allocate({ mode: 2, useShowWindow: 0, showWindow: 0 }, result) >= 0 && result[0] !== 0
 }

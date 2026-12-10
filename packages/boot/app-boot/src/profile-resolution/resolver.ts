@@ -594,7 +594,8 @@ class ResolutionRouter {
     //AI-GENERATED-BEGIN
     // 溯源: app/patches/dsh-app-boot@0.2.3-alpha.2.patch —— 钉扎运行时的核心包
     // 直接走 installation 拦截，先于自引用/本地包判定。
-    if (resolution.desktopPackages.has(name)) {
+    // 类型适配：after 锚点仅 profile 层拥有（linked 层无 after），故拦截限定 profile 层。
+    if (resolution.desktopPackages.has(name) && layer.kind === 'profile') {
       const desktopEntry = resolution.entries.get(name)
       if (desktopEntry !== undefined) {
         const state = { route: { kind: 'interception' as const, entry: desktopEntry, after: layer.after } }

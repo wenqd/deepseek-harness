@@ -96,6 +96,8 @@ async function translatedReadme(
   ))
   for (const [index, name] of names.entries()) {
     const result = await reads[index]
+    // noUncheckedIndexedAccess：index 恒在 reads 范围内，防御式跳过
+    if (result === undefined) continue
     if ('error' in result) throw result.error
     if (result.bytes !== undefined) return { path: joinPath(dir, name), bytes: result.bytes }
   }
