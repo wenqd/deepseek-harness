@@ -52,6 +52,23 @@ export function configureHostPerformanceSource(path: string, source: string): st
   'SDK.TargetManager.TargetManager.instance().primaryPageTarget()', path)
 }
 
+//AI-GENERATED-BEGIN
+/**
+ * 溯源: app/patches/dsh-experimental-inspector@0.2.3-alpha.2.patch ——
+ * Electron DevTools 重连：stub 的 reattach 原为空实现，重连回调永不执行；
+ * 改为立即调用回调（等价于原产物补丁 `reattach(e){}` → `reattach(e){e();}`）。
+ * @param path - Frontend-relative source path.
+ * @param source - Original TypeScript.
+ * @returns Source with the reattach stub invoking its callback.
+ */
+export function configureReattachCallback(path: string, source: string): string {
+  if (path !== 'core/host/InspectorFrontendHostStub.ts') return source
+  return replaceOnce(source,
+    'reattach(_callback: () => void): void {\n  }',
+    'reattach(_callback: () => void): void {\n    _callback();\n  }', path)
+}
+//AI-GENERATED-END
+
 /**
  * Compile a stylesheet into the text module consumed by DevTools StyleSheet APIs.
  * @param source - Unmodified stylesheet text.

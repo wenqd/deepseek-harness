@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, type Plugin, type InlineConfig } from 'vite'
 import { frontendImages, frontendSourceRoot, imagesModule } from './inputs.ts'
-import { configureCodeMirrorBrowser, configureHostPerformanceSource, cssTextModule, restoreModuleUrls } from './source.ts'
+import { configureCodeMirrorBrowser, configureHostPerformanceSource, configureReattachCallback, cssTextModule, restoreModuleUrls } from './source.ts'
 
 const assets = fileURLToPath(new URL('../../assets/devtools/', import.meta.url))
 const CONNECT = join(assets, 'connect.js')
@@ -58,8 +58,11 @@ export const LOCAL_FETCH_PATTERN = "data:application/json,{}", REMOTE_FETCH_PATT
     transform(code, id) {
       if (!id.replaceAll('\\', '/').startsWith(front.replaceAll('\\', '/') + '/') || !/\.(?:ts|m?js)$/u.test(id)) return null
       const path = relative(front, id).split('\\').join('/')
+      //AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-experimental-inspector@0.2.3-alpha.2.patch —— reattach 回调修复接入变换链
       return { code: restoreModuleUrls(path, configureCodeMirrorBrowser(path,
-        configureHostPerformanceSource(path, code))), map: null }
+        configureHostPerformanceSource(path, configureReattachCallback(path, code)))), map: null }
+      //AI-GENERATED-END
     },
   })
   const base: InlineConfig = {
