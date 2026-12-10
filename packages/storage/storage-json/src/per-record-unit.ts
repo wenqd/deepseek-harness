@@ -136,6 +136,10 @@ async function bootstrapLegacyUnit(descriptor: KvUnitDescriptor, dir: string, st
   // migrated as-is and the domain layer's schemas judge them.
   let document: { unit?: { name?: unknown; version?: unknown }; tables?: unknown }
   try {
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-storage-json@0.2.3-alpha.2.patch —— 容忍 Windows 编辑器写入的 UTF-8 BOM
+    text = text.replace(/^\uFEFF/u, '')
+    //AI-GENERATED-END
     document = JSON.parse(text) as { unit?: { name?: unknown; version?: unknown }; tables?: unknown }
   } catch {
     return // Malformed legacy file: not ours to interpret or delete.

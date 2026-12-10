@@ -154,6 +154,20 @@ export function expandHomePrefix(path: string): string {
   return path
 }
 
+//AI-GENERATED-BEGIN
+/**
+ * 溯源: app/patches/dsh-fs-local@0.2.3-alpha.2.patch（DSH Desktop #1419）。
+ * file-URL 的 pathname 会在 Windows 盘符前留一个斜杠（`/C:/a`）；win32 把 `/C:/a`
+ * 按当前盘根解析成 `C:\C:\a`，任何 Windows 文件系统都无法命名该路径。此处去掉盘符前
+ * 的斜杠（`/C:/a` → `C:/a`）；POSIX 保持字面不变。
+ * @param path - 请求路径或 provider 基目录。
+ * @returns Windows 下返回原生盘符拼写，其余平台原样返回。
+ */
+export function windowsDrivePath(path: string): string {
+  return process.platform === 'win32' ? path.replace(/^[\\/](?=[A-Za-z]:[\\/])/u, '') : path
+}
+//AI-GENERATED-END
+
 /**
  * Anchor a path using native drive semantics and POSIX physical parent traversal.
  * @param cwd - provider base directory for relative paths.
@@ -161,6 +175,11 @@ export function expandHomePrefix(path: string): string {
  * @returns absolute display spelling shared by target resolution and no-follow metadata.
  */
 export function localDisplayPath(cwd: string, path: string): string {
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-fs-local@0.2.3-alpha.2.patch —— 入参先做盘符归一，见 windowsDrivePath
+  cwd = windowsDrivePath(cwd)
+  path = windowsDrivePath(path)
+  //AI-GENERATED-END
   const absoluteCwd = isAbsolute(cwd) ? cwd : `${process.cwd()}${sep}${cwd}`
   const raw = isAbsolute(path) ? path : `${absoluteCwd}${sep}${path}`
   const physicalSpelling = /(?:^|[\\/])\.\.(?:[\\/]|$)/u.test(raw) ? raw : resolve(cwd, path)

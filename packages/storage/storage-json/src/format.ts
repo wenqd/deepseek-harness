@@ -47,6 +47,10 @@ export function serialize(name: string, state: UnitState): string {
 export function parse(text: string, descriptor: KvUnitDescriptor): UnitState {
   let document: unknown
   try {
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-storage-json@0.2.3-alpha.2.patch —— 容忍 Windows 编辑器写入的 UTF-8 BOM
+    text = text.replace(/^\uFEFF/u, '')
+    //AI-GENERATED-END
     document = JSON.parse(text)
   } catch (error) {
     throw new StorageError('malformed-medium', `unit '${descriptor.name}': file is not valid JSON`, { cause: error })
@@ -117,6 +121,10 @@ export function serializeRecord(version: number, value: unknown): string {
 export function parseRecord(text: string, versions: readonly number[]): unknown {
   let document: unknown
   try {
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-storage-json@0.2.3-alpha.2.patch —— 容忍 Windows 编辑器写入的 UTF-8 BOM
+    text = text.replace(/^\uFEFF/u, '')
+    //AI-GENERATED-END
     document = JSON.parse(text)
   } catch {
     return undefined

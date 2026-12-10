@@ -45,6 +45,10 @@ import {
   removeFile,
   streamWholeText,
   writeFileAtomic,
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-fs-local@0.2.3-alpha.2.patch（#1419）—— Windows 盘符归一
+  windowsDrivePath,
+  //AI-GENERATED-END
 } from './fsio.ts'
 import type { FsIoInternals, PathInfo } from './fsio.ts'
 
@@ -157,6 +161,10 @@ export class LocalFileSystem extends FileSystem {
   }
 
   override processPathFromHostPath(hostPath: string): string | undefined {
+    //AI-GENERATED-BEGIN
+    // 溯源: dsh-fs-local@0.2.3-alpha.2.patch（#1419）—— file-URL 盘符前导斜杠归一后再解析
+    hostPath = windowsDrivePath(hostPath)
+    //AI-GENERATED-END
     return isAbsolute(hostPath) ? resolve(hostPath) : undefined
   }
 

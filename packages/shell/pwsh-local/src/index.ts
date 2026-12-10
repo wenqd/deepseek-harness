@@ -32,6 +32,11 @@ import { resolvePwshPath } from './resolve.ts'
  * deliberately absent; `NO_COLOR` is honored by modern pwsh renderers.
  */
 export const ENV_OVERRIDES = {
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-pwsh-local@0.2.3-alpha.2.patch —— 管道里的 Python stdio 跟随 ANSI 码页
+  //（zh-CN Windows 为 GBK），而 ENCODING_PREAMBLE 让 PowerShell 按 UTF-8 解码原生输出，二者需一致。
+  PYTHONIOENCODING: 'utf-8',
+  //AI-GENERATED-END
   NO_COLOR: '1',
   PAGER: 'cat',
   GIT_PAGER: 'cat',

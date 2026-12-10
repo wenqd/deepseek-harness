@@ -153,12 +153,26 @@ function messageOf(error: unknown): string {
  * One listing row for a dirent, following symlinks to directories; null for
  * non-directories and broken/cyclic links (skipped silently — the browser
  * shows what can be entered, and a broken link cannot).
+ * Windows reparse/system directories may appear as directories but fail `stat`;
+ * treat those the same way so the parent listing stays usable.
  */
 async function directoryRow(
   parent: string, name: string, isDirectory: boolean, isSymbolicLink: boolean, signal: AbortSignal | undefined,
 ): Promise<DirectoryEntry | null> {
   const path = join(parent, name)
   let enterable = isDirectory
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-host-directory-picker-browse@0.2.3-alpha.2.patch ——
+  // Windows reparse/系统目录 dirent 报目录但 stat 失败，按不可进入跳过，保住父级列表可用。
+  if (enterable) {
+    try {
+      enterable = (await raceAbort(stat(path), signal)).isDirectory()
+    } catch {
+      if (signal?.aborted) throw asError(signal.reason)
+      return null
+    }
+  }
+  //AI-GENERATED-END
   if (!enterable && isSymbolicLink) {
     try {
       // The probe races the caller too: a symlink target on a stalled

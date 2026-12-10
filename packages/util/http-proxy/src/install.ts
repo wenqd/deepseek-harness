@@ -203,7 +203,14 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
     // alone would leave the previous agent as the global dispatcher, so a plain `fetch()` would keep
     // tunnelling while `proxyForUrl()` reported a direct connection — and `mode: 'off'` would be a
     // silent no-op. With nothing installed there is nothing to displace.
-    if (previousPolicy === undefined) {
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-http-proxy@0.2.3-alpha.2.patch（nodejs/undici#5360; desktop#1626）——
+    // Node 24 内置 undici 7 的 HTTP/1 解析器在对端关闭已暂停响应体的 socket 时断言 !this.paused，
+    // 异常从 socket 回调直达 fail-loud 处理器并终结 Host。随包 undici 8 已含修复：运行时自带
+    // undici ≥8 才走下方"无安装即无操作"路径，否则 direct 策略也安装 undici 8 dispatcher。
+    const undiciMajor = Number.parseInt(process.versions.undici ?? '', 10)
+    if (undiciMajor >= 8 && previousPolicy === undefined) {
+    //AI-GENERATED-END
       active = policy
       return () => {
         active = previousPolicy

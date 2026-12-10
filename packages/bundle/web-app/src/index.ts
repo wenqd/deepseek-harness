@@ -85,6 +85,11 @@ const DSH_WEB_URL = 'DSH_WEB_URL' as const
 const BROWSER_OPENER_MODULE = import.meta.resolve('open')
 
 const BROWSER_OPENER_PROGRAM = `
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-web-app@0.2.3-alpha.2.patch —— Electron 宿主环境里剔除 ELECTRON_RUN_AS_NODE，
+// 否则 open 派生的浏览器启动器会误以 Node 模式运行。
+for (const name of Object.keys(process.env)) if (name.toUpperCase() === 'ELECTRON_RUN_AS_NODE') delete process.env[name]
+//AI-GENERATED-END
 try {
   const { default: open } = await import(${JSON.stringify(BROWSER_OPENER_MODULE)})
   const launcher = await open(process.argv[1])
@@ -137,6 +142,10 @@ function spawnBrowserLauncher(url: string): ChildProcess {
     '--eval', BROWSER_OPENER_PROGRAM,
     '--', url,
   ], {
+    //AI-GENERATED-BEGIN
+    // 溯源: dsh-web-app@0.2.3-alpha.2.patch —— Windows 下隐藏启动器控制台窗口，防闪窗
+    windowsHide: true,
+    //AI-GENERATED-END
     env: scrubbedParentEnv(),
     stdio: ['ignore', 'inherit', 'pipe'],
   })
