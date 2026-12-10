@@ -22,11 +22,17 @@
  */
 
 import { createHash } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-sandbox-windows-acl@0.2.3-alpha.2.patch（#1627）—— 补 readdirSync（遍历未打标子项）、Win32Error（WRITE_OWNER 自愈判定）与 containsDirectory（程序目录守卫）导入
+import { mkdirSync, readdirSync } from 'node:fs'
+import type { Dirent } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { Win32Error } from '@deepseek-ai/dsh-win32-process'
 
 import { allocOverlapped, allocPtrSlot, decodePtr, decodeUint8At, decodeUint16At, decodeUint32At, getTempPath, isInvalidHandle, isNullPtr, ptrAddress, sameSidAt, throwLastError, throwWin32 } from './ffi.ts'
 import type { NativePtr, Win32Bindings } from './ffi.ts'
+import { containsDirectory } from './path-boundary.ts'
+//AI-GENERATED-END
 import * as abi from './win32-abi.ts'
 
 /**
@@ -374,7 +380,180 @@ function hasForeignGrant(oldAcl: NativePtr, sidPtr: NativePtr): boolean {
  * @param lowLabelSidPtr - the Low integrity SID the mandatory label names.
  * @param worldSidPtr - the Everyone SID the ambient-delete deny names.
  */
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-sandbox-windows-acl@0.2.3-alpha.2.patch（#1564/#1627）—— grantWrite 增加程序目录重叠守卫、WRITE_OWNER 拒绝自愈重试与既有子项补标；原函数体改名 grantWriteOnce
 export function grantWrite(
+  api: Win32Bindings,
+  path: string,
+  sidPtr: NativePtr,
+  lowLabelSidPtr: NativePtr,
+  worldSidPtr: NativePtr,
+): void {
+  assertOutsideProgramDirectory(path)
+  try {
+    grantWriteOnce(api, path, sidPtr, lowLabelSidPtr, worldSidPtr)
+  } catch (error) {
+    // DSH Desktop: a workspace on a non-system drive such as D: usually
+    // inherits only Modify for Authenticated Users, so even its owner lacks
+    // WRITE_OWNER and the label write fails with ERROR_ACCESS_DENIED. The
+    // owner's implicit WRITE_DAC lets it grant itself WRITE_OWNER (which a
+    // Full-control workspace already has), after which the grant is retried
+    // once. A directory the caller does not own still reports the original
+    // failure.
+    // 5 = ERROR_ACCESS_DENIED（照补丁数值）。
+    if (!(error instanceof Win32Error) || error.api !== 'SetNamedSecurityInfoW' || error.win32Code !== 5) throw error
+    try {
+      grantOwnerWriteOwner(api, path)
+    } catch {
+      throw error
+    }
+    grantWriteOnce(api, path, sidPtr, lowLabelSidPtr, worldSidPtr)
+  }
+  labelExistingEntries(api, path)
+}
+
+/**
+ * 中文摘要：仅合并 DACL，为目录当前所有者补一条可继承的 WRITE_OWNER 授权，使标签写入在目录及其继承子项上被放行。
+ * DSH Desktop: add an inheritable WRITE_OWNER grant for the directory's
+ * current owner through a DACL-only merge (owner-implicit WRITE_DAC is enough
+ * for it), so the label write in {@link grantWriteOnce} is permitted on the
+ * directory and on every child that inherits the entry.
+ * @param api - the binding table.
+ * @param path - the directory whose owner gains WRITE_OWNER.
+ */
+function grantOwnerWriteOwner(api: Win32Bindings, path: string): void {
+  withPathLock(api, path, () => {
+    const ownerSlot = allocPtrSlot()
+    const groupSlot = allocPtrSlot()
+    const daclSlot = allocPtrSlot()
+    const saclSlot = allocPtrSlot()
+    const descriptorSlot = allocPtrSlot()
+    // 1 = SE_FILE_OBJECT；5 = OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION（照补丁数值）。
+    const readResult = api.getNamedSecurityInfoW(path, 1, 5, ownerSlot, groupSlot, daclSlot, saclSlot, descriptorSlot)
+    if (readResult !== 0) throwWin32(api, 'GetNamedSecurityInfoW', readResult, `grantOwnerWriteOwner(${path})`)
+    const owner = decodePtr(ownerSlot)
+    const descriptor = decodePtr(descriptorSlot)
+    if (owner === null) {
+      if (descriptor !== null) api.localFree(descriptor)
+      // 1336 = ERROR_INVALID_ACL（照补丁数值）。
+      throw new Win32Error('GetNamedSecurityInfoW', 1336, `grantOwnerWriteOwner(${path}): no owner`)
+    }
+    // 1 = GRANT_ACCESS；524288 = WRITE_OWNER（照补丁数值）。
+    mergeAndApply(api, path, buildExplicitAccess(owner, 1, 524288), decodePtr(daclSlot), { kind: 'keep' }, descriptor, 'grantOwnerWriteOwner')
+  })
+}
+
+/**
+ * 中文摘要：拒绝与运行中程序目录重叠的授权——可继承 Low 标签会让程序下次以低完整性启动而无法拉起 GPU 进程。
+ * DSH Desktop: refuse a grant that overlaps the running program's directory.
+ * The grant's Low label is inheritable and SetNamedSecurityInfoW propagates it
+ * to every existing child. A workspace that is or holds the program directory
+ * hands it to the executable, whose next launch then runs at Low integrity,
+ * where Chromium cannot start its GPU process (#1564); a workspace inside the
+ * program directory hands it to the program's own executables.
+ * @param path - the directory that would gain the grant.
+ */
+function assertOutsideProgramDirectory(path: string): void {
+  const program = dirname(process.execPath)
+  if (containsDirectory(path, program) || containsDirectory(program, path)) {
+    throw new Error(`Windows ACL workspace must not overlap the program directory: workspace=${path}; program=${program}. Its Low integrity label would stop the program from starting; use a workspace outside the program directory.`)
+  }
+}
+
+/**
+ * 中文摘要：尽力给授权传播未覆盖的既有子项重新继承父级标签；失败保持原标签不变。
+ * DSH Desktop: label entries below a granted directory that the grant's
+ * propagation did not reach (#1627). SetNamedSecurityInfoW skips an entry it
+ * cannot change at that moment, such as one that refuses WRITE_OWNER, and
+ * still reports success. Once the root carries the exact ACE, deny and label,
+ * grantWriteOnce never revisits the tree, so such an entry stays unlabeled
+ * (Medium) and the Low-integrity child cannot write it. Every entry that
+ * {@link unlabeledEntries} finds inherits its parent's label again, with its
+ * subtree, through TreeSetNamedSecurityInfoW. The walk skips entries it still
+ * cannot change, keeps explicit labels and does not follow junctions; it does
+ * not restore a missing capability ACE. Best effort: a failure leaves the
+ * labels as they were.
+ * @param api - the binding table.
+ * @param path - the directory that received the grant.
+ */
+function labelExistingEntries(api: Win32Bindings, path: string): void {
+  try {
+    const entries = unlabeledEntries(api, path)
+    if (entries.length === 0) return
+    // An empty label ACL leaves each entry the label it inherits; a NULL one fails with 1336.
+    // 64 = LPTR（固定零初始化内存）；8 = ACL 头大小（照补丁数值）。
+    const inherited = api.localAlloc(64, 8)
+    if (isNullPtr(inherited)) return
+    try {
+      // 8 = ACL 头大小；2 = ACL_REVISION（照补丁数值）。
+      if (api.initializeAcl(inherited, 8, 2) !== 0) withPathLock(api, path, () => {
+        // 1 = SE_FILE_OBJECT；16 = LABEL_SECURITY_INFORMATION；动作 1 = TREE_SEC_INFO_RESET（照补丁数值）。
+        for (const entry of entries) api.treeSetNamedSecurityInfoW(entry, 1, 16, null, null, null, inherited, 1, null, 1, null)
+      })
+    } finally {
+      api.localFree(inherited)
+    }
+  } catch { /* 尽力而为：任何失败都保持既有标签不变 */ }
+}
+
+/**
+ * 中文摘要：广度优先找出 path 之下没有强制标签的条目，最多 2000 次标签读取；不跟随链接，读不到的条目视为已打标。
+ * DSH Desktop: the entries below `path` without a mandatory label, breadth
+ * first: every top-level entry, then the directories inside labeled
+ * directories, with at most 2000 label reads so large trees stay cheap. Links
+ * are not followed, an unreadable entry counts as labeled, and an unlabeled
+ * entry's own subtree is not searched.
+ * @param api - the binding table.
+ * @param path - the directory that received the grant.
+ * @returns the unlabeled entries found.
+ */
+function unlabeledEntries(api: Win32Bindings, path: string): string[] {
+  const found: string[] = []
+  const queue = [path]
+  let reads = 0
+  for (let index = 0; index < queue.length && reads < 2000; index++) {
+    // oxlint-disable-next-line typescript/no-non-null-assertion -- 循环条件保证 index < queue.length
+    const dir = queue[index]!
+    let entries: Dirent[]
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (entry.isSymbolicLink() || (index > 0 && !entry.isDirectory())) continue
+      if (++reads > 2000) break
+      const child = join(dir, entry.name)
+      if (!hasMandatoryLabel(api, child)) found.push(child)
+      else if (entry.isDirectory()) queue.push(child)
+    }
+  }
+  return found
+}
+
+/**
+ * 中文摘要：判断路径是否带任意级别的强制标签；读不到时视为已打标，只有确知缺标签的条目才触发补标遍历。
+ * DSH Desktop: whether a path carries any mandatory label. An unreadable path
+ * counts as labeled, so only a label known to be missing starts the walk.
+ * @param api - the binding table.
+ * @param path - the file or directory to inspect.
+ * @returns whether the path has a label of any level.
+ */
+function hasMandatoryLabel(api: Win32Bindings, path: string): boolean {
+  let security: ReturnType<typeof readCurrentSecurity>
+  try {
+    security = readCurrentSecurity(api, path)
+  } catch {
+    return true
+  }
+  // 偏移 4 = ACL 头 AceCount 字段（照补丁数值）。
+  const labeled = security.labelAcl !== null && decodeUint16At(security.labelAcl, 4) > 0
+  if (security.descriptor !== null) api.localFree(security.descriptor)
+  return labeled
+}
+
+/** 原 grantWrite 函数体（补丁将其改名为私有的 grantWriteOnce，语义不变）。 */
+function grantWriteOnce(
   api: Win32Bindings,
   path: string,
   sidPtr: NativePtr,
@@ -412,6 +591,7 @@ export function grantWrite(
     )
   })
 }
+//AI-GENERATED-END
 
 /**
  * Remove every ACE for the capability SID from the directory DACL (REVOKE_ACCESS

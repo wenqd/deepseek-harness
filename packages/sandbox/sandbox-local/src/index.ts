@@ -463,7 +463,18 @@ export class LocalSandboxProvider extends SandboxProvider {
     }
     const key = JSON.stringify([String(sessionId), workspaceRoot])
     const existing = this.tempCapabilities.get(key)
-    if (existing !== undefined) return existing
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-sandbox-local@0.2.3-alpha.2.patch —— 缓存的私有临时目录被外部删除时释放旧授权并重建，而非复用失效路径
+    if (existing !== undefined && !existsSync(existing.dir)) {
+      this.tempCapabilities.delete(key)
+      this.ctx.logger.warn(`sandbox-local: windows-acl private temp ${existing.dir} was removed; creating a new one`)
+      try {
+        existing.grant.dispose()
+      } catch (error) {
+        this.ctx.logger.warn(error)
+      }
+    } else if (existing !== undefined) return existing
+    //AI-GENERATED-END
     let tempDir: string
     try {
       tempDir = mkdtempSync(join(tmpdir(), 'dsh-'))

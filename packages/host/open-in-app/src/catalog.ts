@@ -380,6 +380,19 @@ export const OPEN_IN_APP_CATALOG: readonly OpenInAppApp[] = [
       ),
     },
   },
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-host-open-in-app@0.2.3-alpha.2.patch —— 新增 Ptyxis（Ubuntu 25.10+/Fedora 41+ 默认终端）与 GNOME Console 目录条目
+  // Desktop: Ptyxis is the default terminal of Ubuntu 25.10+ and Fedora 41+, and Console is
+  // GNOME's own. Ptyxis applies --working-directory only together with --new-window or --tab.
+  {
+    id: 'ptyxis',
+    platforms: { linux: desktopSpec('org.gnome.Ptyxis', cli('ptyxis', '--new-window', `--working-directory=${PATH_TOKEN}`)) },
+  },
+  {
+    id: 'gnomeconsole',
+    platforms: { linux: desktopSpec('org.gnome.Console', cli('kgx', `--working-directory=${PATH_TOKEN}`)) },
+  },
+  //AI-GENERATED-END
   {
     id: 'konsole',
     platforms: {

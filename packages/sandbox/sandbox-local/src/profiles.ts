@@ -7,6 +7,10 @@
 import { grantArgs as landlockGrantArgs } from '@deepseek-ai/node-addon-system/landlock-run'
 import { workspaceWritableRoots, writableRoots } from '@deepseek-ai/dsh-sandbox'
 import type { SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-sandbox-local@0.2.3-alpha.2.patch —— 补 dirname 导入，用于保留 AppImage 运行器挂载目录
+import { dirname } from 'node:path'
+//AI-GENERATED-END
 
 /**
  * Build the bwrap profile arguments for one file-effect policy.
@@ -17,6 +21,12 @@ export function bwrapProfileArgs(policy: SandboxPolicy): string[] {
   const args = ['--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--proc', '/proc', '--die-with-parent']
   if (policy.mode === 'workspace-write') {
     args.push('--tmpfs', '/tmp')
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-sandbox-local@0.2.3-alpha.2.patch —— 在被 tmpfs 遮蔽的 /tmp 下保留 AppImage 运行器的只读挂载
+    // Preserve the read-only AppImage runner mount beneath the masked /tmp.
+    const executableDir = dirname(process.execPath)
+    if (executableDir.startsWith('/tmp/')) args.push('--ro-bind', executableDir, executableDir)
+    //AI-GENERATED-END
     for (const root of workspaceWritableRoots(policy)) args.push('--bind', root, root)
   }
   return args

@@ -45,6 +45,11 @@
  */
 
 import { SUBPROCESS_CONTROL_ENV, SUBPROCESS_CONTROL_FD } from '@deepseek-ai/dsh-subprocess/control'
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-sandbox-windows-acl@0.2.3-alpha.2.patch（#991/#1538/#1268）—— 无控制台宿主为受限子进程提供可继承控制台所需的 spawn/createRequire 导入
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+//AI-GENERATED-END
 import { closeSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -113,6 +118,104 @@ function requireDirectory(label: string, path: string): void {
   }
 }
 
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-sandbox-windows-acl@0.2.3-alpha.2.patch（#991/#1538/#1268）—— Electron 宿主无控制台时为受限子进程提供可继承的无窗口控制台
+/** koffi 模块类型（动态 require，与 ffi.ts 的类型取法一致）。 */
+type Koffi = typeof import('koffi')['default']
+/** kernel32/user32 动态库句柄类型。 */
+type KoffiLibrary = ReturnType<Koffi['load']>
+
+/**
+ * 中文摘要：宿主没有控制台时，为受限子进程准备一个可继承且无窗口的控制台。
+ * DSH Desktop: an Electron host owns no console, and a restricted child that
+ * must create its own dies with 0xC0000142 on some systems (#991, #1538).
+ * Give it one to inherit, without a window that Windows Terminal could show
+ * (#1268), as Stable's trampoline does: AllocConsoleWithOptions on Windows 11
+ * 24H2+, else the console of a hidden cmd.exe, else a hidden AllocConsole.
+ */
+async function ensureConsoleHost(): Promise<void> {
+  if (process.platform !== 'win32') return
+  const koffi = createRequire(import.meta.url)('koffi') as Koffi
+  const kernel32 = koffi.load('kernel32.dll')
+  if ((kernel32.func('uint32 __stdcall GetConsoleCP()') as () => number)() !== 0) return
+  if (allocWindowlessConsole(koffi, kernel32)) return
+  if (await attachDonorConsole(kernel32.func('int __stdcall AttachConsole(uint32)') as (pid: number) => number)) return
+  if ((kernel32.func('int __stdcall AllocConsole()') as () => number)() === 0) {
+    fail(`AllocConsole failed (Win32 ${(kernel32.func('uint32 __stdcall GetLastError()') as () => number)()})`)
+  }
+  const consoleWindow = (kernel32.func('void * __stdcall GetConsoleWindow()') as () => unknown)()
+  if (consoleWindow !== null) {
+    (koffi.load('user32.dll').func('int __stdcall ShowWindow(void *, int)') as (hwnd: unknown, show: number) => number)(consoleWindow, 0)
+  }
+}
+
+/**
+ * 中文摘要：优先用 Windows 11 24H2+ 的 AllocConsoleWithOptions 创建无窗口控制台；API 不存在时返回 false。
+ * @param koffi - koffi 模块。
+ * @param kernel32 - kernel32 库句柄。
+ * @returns whether a windowless console was allocated.
+ */
+function allocWindowlessConsole(koffi: Koffi, kernel32: KoffiLibrary): boolean {
+  let allocate: ((options: { mode: number; useShowWindow: number; showWindow: number }, result: number[]) => number) | undefined
+  try {
+    const options = koffi.pointer(koffi.struct({
+      mode: 'int',
+      useShowWindow: 'int',
+      showWindow: 'uint16',
+    }))
+    allocate = kernel32.func('AllocConsoleWithOptions', 'int32', [options, koffi.out(koffi.pointer('int'))]) as typeof allocate
+  } catch {
+    return false
+  }
+  const result = [0]
+  // mode 2 = 无窗口控制台；useShowWindow/showWindow 0 = 不显示窗口（照补丁数值）。
+  return allocate({ mode: 2, useShowWindow: 0, showWindow: 0 }, result) >= 0 && result[0] !== 0
+}
+
+/**
+ * 中文摘要：退而求其次——启动隐藏 cmd.exe 作为控制台供体，AttachConsole 到它的控制台后保留供体存活。
+ * @param attachConsole - AttachConsole 绑定。
+ * @returns whether this process attached to the donor's console.
+ */
+function attachDonorConsole(attachConsole: (pid: number) => number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const donor = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe'), [
+      '/d',
+      '/q',
+      '/k',
+      'echo ready',
+    ], {
+      stdio: [
+        'pipe',
+        'pipe',
+        'ignore',
+      ],
+      windowsHide: true,
+    })
+    let output = ''
+    let settled = false
+    const finish = (attached: boolean): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      donor.stdout.destroy()
+      donor.stdin.end()
+      if (!attached) donor.kill()
+      resolve(attached)
+    }
+    const timer = setTimeout(() => finish(false), 1e4)
+    donor.on('error', () => finish(false))
+    donor.stdin.on('error', () => { /* 供体提前退出时 stdin EPIPE 属预期，忽略 */ })
+    donor.once('exit', () => finish(false))
+    donor.stdout.setEncoding('utf8')
+    donor.stdout.on('data', (chunk: string) => {
+      output += chunk
+      if (output.includes('ready') && donor.pid !== undefined) finish(attachConsole(donor.pid) !== 0)
+    })
+  })
+}
+//AI-GENERATED-END
+
 async function main(): Promise<number> {
   const parsed = parseArgs(process.argv.slice(2))
   // Both directories are validated in both modes: a provider bug that passes
@@ -130,6 +233,11 @@ async function main(): Promise<number> {
   if (parsed.mode === 'workspace-write') {
     assertTempRootOutsideWorkspace(parsed.workspace, parsed.temp)
   }
+
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-sandbox-windows-acl@0.2.3-alpha.2.patch（#991/#1538/#1268）—— 在创建受限令牌前确保宿主持有可继承控制台
+  await ensureConsoleHost()
+  //AI-GENERATED-END
 
   const api = await win32()
   // Ignore this process's own CTRL+C: the confined child (same console) keeps

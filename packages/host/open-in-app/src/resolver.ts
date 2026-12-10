@@ -12,8 +12,11 @@
  * the OS shell's open verb — instead of a direct spawn.
  */
 
-import { spawn } from 'node:child_process'
-import { readdir, readFile, stat } from 'node:fs/promises'
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-host-open-in-app@0.2.3-alpha.2.patch —— 补 execFile（UTF-8 控制台跑 reg.exe）与 lstat/readlink（Windows App Execution Alias 探测）导入
+import { execFile, spawn } from 'node:child_process'
+import { lstat, readdir, readFile, readlink, stat } from 'node:fs/promises'
+//AI-GENERATED-END
 import { homedir, platform as osPlatform } from 'node:os'
 import { dirname, isAbsolute, join } from 'node:path'
 import {
@@ -161,6 +164,37 @@ function assertNever(value: never): never {
   throw new Error(`unhandled open-in-app catalog kind: ${JSON.stringify(value)}`)
 }
 
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-host-open-in-app@0.2.3-alpha.2.patch —— 在 UTF-8 控制台中运行 reg.exe，修复 zh-CN Windows GBK 输出被解码成 U+FFFD 的问题
+/**
+ * 中文摘要：通过隐藏 cmd.exe 先 chcp 65001 再跑 reg.exe，保证非 ASCII 注册表路径按 UTF-8 解码。
+ * Desktop: run `reg.exe` in a UTF-8 console.
+ * Redirected `reg.exe` output follows its console's output code page (GBK on
+ * zh-CN Windows) and the UTF-8 runner turns those bytes into U+FFFD, so no
+ * registry path with non-ASCII characters resolves. `chcp` switches only the
+ * hidden console this spawn creates; a failed `chcp` leaves the old output.
+ * @param args - `reg.exe` argv: constant registry roots and switches.
+ * @param timeoutMs - command deadline.
+ * @returns stdout on exit 0; null on any failure, like {@link output}.
+ */
+function desktopRegistryOutput(args: readonly string[], timeoutMs: number): Promise<string | null> {
+  const commandLine = ['chcp 65001 >nul & reg.exe', ...args.map(arg => `"${arg}"`)].join(' ')
+  return new Promise((resolve) => {
+    execFile('cmd.exe', [
+      '/d',
+      '/s',
+      '/c',
+      `"${commandLine}"`,
+    ], {
+      encoding: 'utf8',
+      signal: AbortSignal.timeout(timeoutMs),
+      windowsHide: true,
+      windowsVerbatimArguments: true,
+    }, (error, stdout) => resolve(error === null ? stdout : null))
+  })
+}
+//AI-GENERATED-END
+
 /**
  * Run one bounded host command.
  * @param command - executable path or PATH name.
@@ -172,6 +206,10 @@ function assertNever(value: never): never {
 export async function output(
   command: string, args: readonly string[], timeoutMs: number, internals: ResolvedInternals,
 ): Promise<string | null> {
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-host-open-in-app@0.2.3-alpha.2.patch —— 默认原生 runner 下 reg.exe 改走 UTF-8 控制台路径
+  if (command === 'reg.exe' && internals.run === runNativeCommand) return desktopRegistryOutput(args, timeoutMs)
+  //AI-GENERATED-END
   try {
     const { stdout } = await internals.run(command, args, AbortSignal.timeout(timeoutMs), 'hidden')
     return stdout
@@ -463,6 +501,29 @@ function executableIcon(path: string, internals: ResolvedInternals): OpenInAppIc
   return internals.platform === 'win32' ? { kind: 'executable', path } : undefined
 }
 
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-host-open-in-app@0.2.3-alpha.2.patch —— 探测 WindowsApps 下的 App Execution Alias（如 wt.exe），stat 打不开但 lstat/CreateProcess 可用
+/**
+ * 中文摘要：PATH 解析器跳过 App Execution Alias，这里用 lstat 探测并 readlink 取图标来源。
+ * Desktop: Windows Terminal installs `wt.exe` as an App Execution Alias in
+ * `%LOCALAPPDATA%\Microsoft\WindowsApps`. `stat` cannot open an alias, so the
+ * PATH resolver skips it, yet CreateProcess launches it and `lstat` sees it. The
+ * icon comes from the packaged executable the alias names, when readable.
+ * @param name - PATH executable name without the `.exe` suffix.
+ * @param internals - completed platform facts.
+ * @returns the alias launch path and its icon source path, or null when no alias exists.
+ */
+async function desktopWindowsAppAlias(
+  name: string, internals: ResolvedInternals,
+): Promise<{ alias: string; icon: string } | null> {
+  if (internals.env.LOCALAPPDATA === undefined) return null
+  const alias = join(internals.env.LOCALAPPDATA, 'Microsoft', 'WindowsApps', `${name}.exe`)
+  const entry = await lstat(alias).catch(() => null)
+  if (entry === null || (!entry.isSymbolicLink() && !entry.isFile())) return null
+  return { alias, icon: await readlink(alias).catch(() => alias) }
+}
+//AI-GENERATED-END
+
 /** Resolve one locator to a verified launch, or null when it proves nothing. */
 async function locate(
   locator: OpenInAppLocator,
@@ -514,6 +575,11 @@ async function locate(
         env: { ...internals.env },
       })) return null
       const found = await internals.resolveExecutable(locator.name)
+      //AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-host-open-in-app@0.2.3-alpha.2.patch —— PATH 未命中时回落 Windows App Execution Alias
+      const alias = found === null && internals.platform === 'win32' ? await desktopWindowsAppAlias(locator.name, internals) : null
+      if (alias !== null) return { launch: { kind: 'argv', command: alias.alias, args: locator.args }, icon: executableIcon(alias.icon, internals) }
+      //AI-GENERATED-END
       return found === null
         ? null
         : { launch: { kind: 'argv', command: found, args: locator.args }, icon: executableIcon(found, internals) }

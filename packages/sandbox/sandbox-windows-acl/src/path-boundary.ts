@@ -7,11 +7,14 @@
 import { realpathSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 
+//AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-sandbox-windows-acl@0.2.3-alpha.2.patch（#1564）—— 导出 containsDirectory 供 acl.ts 的程序目录重叠守卫复用
 /** Whether `root` is the same canonical directory as `candidate` or contains it. */
-function containsDirectory(root: string, candidate: string): boolean {
+export function containsDirectory(root: string, candidate: string): boolean {
   const relation = relative(realpathSync.native(root), realpathSync.native(candidate))
   return relation === '' || (!isAbsolute(relation) && relation !== '..' && !relation.startsWith(`..${sep}`))
 }
+//AI-GENERATED-END
 
 /**
  * Whether a temp parent is inside the workspace, where every child created

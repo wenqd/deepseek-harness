@@ -81,6 +81,22 @@ export interface Win32Bindings extends Win32ProcessBindings {
     sacl: NativePtr,
     descriptor: NativePtr,
   ): number
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-sandbox-windows-acl@0.2.3-alpha.2.patch（#1627）—— 树级安全信息写入绑定，用于给既有子项补继承标签
+  treeSetNamedSecurityInfoW(
+    path: string,
+    objectType: number,
+    information: number,
+    owner: null,
+    group: null,
+    dacl: NativePtr | null,
+    sacl: NativePtr | null,
+    action: number,
+    progress: null,
+    progressInvokeSetting: number,
+    args: null,
+  ): number
+  //AI-GENERATED-END
   getTempPathW(length: number, buffer: Buffer): number
   setEnvironmentVariableW(name: string, value: string): number
   setConsoleCtrlHandler(handler: null, add: number): number
@@ -262,6 +278,12 @@ function bindings(): Win32Bindings {
     getNamedSecurityInfoW: bind(advapi32, 'GetNamedSecurityInfoW', 'uint32', [
       'str16', 'int', 'uint32', PPVOID, PPVOID, PPVOID, PPVOID, PPVOID,
     ]),
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-sandbox-windows-acl@0.2.3-alpha.2.patch（#1627）—— TreeSetNamedSecurityInfoW 绑定（签名照补丁：str16,int,uint32,PVOID×4,uint32,PVOID,int,PVOID）
+    treeSetNamedSecurityInfoW: bind(advapi32, 'TreeSetNamedSecurityInfoW', 'uint32', [
+      'str16', 'int', 'uint32', PVOID, PVOID, PVOID, PVOID, 'uint32', PVOID, 'int', PVOID,
+    ]),
+    //AI-GENERATED-END
     getTempPathW: bind(kernel32, 'GetTempPathW', 'uint32', ['uint32', PVOID]),
     setEnvironmentVariableW: bind(kernel32, 'SetEnvironmentVariableW', 'int', ['str16', 'str16']),
     setConsoleCtrlHandler: bind(kernel32, 'SetConsoleCtrlHandler', 'int', [PVOID, 'int']),
