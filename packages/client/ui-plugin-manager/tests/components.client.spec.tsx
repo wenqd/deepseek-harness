@@ -100,7 +100,10 @@ function subjectOf(owner: unknown): PluginsSubject | undefined {
   return typeof owner === 'object' && owner !== null && 'subject' in owner ? (owner as PluginDetailProps).subject : undefined
 }
 
-const NO_CONFIG: ConfigLedger = { items: [], bundles: new Set(), rows: new Set(), sections: [] }
+// AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 账本新增分组/隐藏集合，空账本夹具同步
+const NO_CONFIG: ConfigLedger = { items: [], groups: [], hiddenBundles: new Set(), hiddenItems: new Set(), bundles: new Set(), rows: new Set(), sections: [] }
+// AI-GENERATED-END
 
 function renderTab(
   state: Partial<PluginManagerState> = {}, config: Partial<ConfigLedger> = {},

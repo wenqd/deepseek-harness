@@ -325,7 +325,10 @@ describe('ui-plugin-manager browser plugin', () => {
     b.locale.setLocale('en')
     expect(face.resolveText(text)).toBe('Local tools')
     b.locale.setLocale('zh')
-    expect(face.hooks.configLedger.getSnapshot()).toEqual({ items: [], bundles: new Set(), rows: new Set(), sections: [] })
+    // AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 初始账本断言含分组/隐藏集合
+    expect(face.hooks.configLedger.getSnapshot()).toEqual({ items: [], groups: [], hiddenBundles: new Set(), hiddenItems: new Set(), bundles: new Set(), rows: new Set(), sections: [] })
+    // AI-GENERATED-END
     // A Host change before the first render is not a reason to read.
     b.remote.emit('plugin-manager/changed', [{ reason: 'install' }])
     b.ctx.emit('connection/reset')

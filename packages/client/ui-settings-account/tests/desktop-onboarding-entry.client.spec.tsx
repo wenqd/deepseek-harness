@@ -53,10 +53,16 @@ function mount(initiallyDone = false, initiallyLoading = false) {
   // This entry consumes only its injected selectors; the shell owns the global hooks.
   const globals = {} as GlobalStandardProps
   const setVisible = vi.fn()
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-settings-account@0.2.3-alpha.2.patch —— 入口改为扩展包装：
+  // renderSlot 桩直接返回 fallback（模拟无桌面扩展注册），无 dshDesktopSetup 桥时回退官方流程，既有断言语义不变
   const element = () => <DesktopOnboardingEntry {...globals}
     setVisible={setVisible} useOnboarding={select => select(state)} useAccount={select => select(account)}
     update={async () => true} complete={async () => true} retry={async () => true}
+    openDesktopLogin={vi.fn()}
+    renderSlot={(_name, _owner, opts) => opts?.fallback ?? null}
     t={key => key in zh ? zh[key as AccountKey] : key} />
+  // AI-GENERATED-END
   const view = render(element())
   act(() => { vi.runOnlyPendingTimers() })
   return {

@@ -164,13 +164,19 @@ async function bench() {
     inject: () => sectionOperations(accountSnapshot.getSnapshot(), pages),
   }, AccountSection))
   runtime.ctx.slots.inject('shell.overlay', () => runtime.ctx.slots.register({
+    // AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-client-ui-settings-account@0.2.3-alpha.2.patch —— 入口包装声明 onboarding.desktop.before 子槽位并注入 openDesktopLogin；
+    // 无扩展注册时 renderSlot 走 fallback（无 dshDesktopSetup 桥 → 官方流程），既有断言语义不变
     name: 'shell.overlay', id: 'desktop-onboarding', locale: 'settings.account',
+    children: { 'onboarding.desktop.before': { kind: 'single', scope: 'root' } },
     inject: (): DesktopOnboardingInjected => ({
       hooks: { onboarding, account },
       setVisible: () => {},
+      openDesktopLogin: () => {},
       openPlatformPage: pages.open,
       update: async () => true, complete: async () => true, retry: async () => true,
     }),
+    // AI-GENERATED-END
   }, DesktopOnboardingEntry))
   // Retaining the Session subscribes the Chat source, so live failures publish.
   await runtime.sessions.add({ id: SID })

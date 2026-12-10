@@ -26,6 +26,16 @@ export interface SettingsSectionItem {
   readonly module?: string
 }
 
+// AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 桌面分组：一个 plugins.group 注册项及其成员 bundle（按声明顺序）
+/** One `plugins.group` entry: its id, its title in the active locale, and the member bundles in declared order. */
+export interface BundleGroupItem {
+  readonly id: string
+  readonly label: string
+  readonly bundles: readonly string[]
+}
+// AI-GENERATED-END
+
 /**
  * The plugins carrying configuration: the official plugins in ledger order,
  * the package names of the bundles with a page-level form, the keys
@@ -34,6 +44,12 @@ export interface SettingsSectionItem {
  */
 export interface ConfigLedger {
   readonly items: readonly OfficialItem[]
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 账本增加桌面分组与隐藏的 bundle/item 集合
+  readonly groups: readonly BundleGroupItem[]
+  readonly hiddenBundles: ReadonlySet<string>
+  readonly hiddenItems: ReadonlySet<string>
+  // AI-GENERATED-END
   readonly bundles: ReadonlySet<string>
   readonly rows: ReadonlySet<string>
   readonly sections: readonly SettingsSectionItem[]
@@ -49,7 +65,10 @@ export function rowConfigKey(bundle: string, rowId: string): string {
   return `${bundle}#${rowId}`
 }
 
-const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config', 'settings.section'] as const
+// AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 账本订阅新增 plugins.group / plugins.bundle.hidden / plugins.item.hidden
+const SLOTS = ['plugins.group', 'plugins.bundle.hidden', 'plugins.item.hidden', 'plugins.item', 'plugins.bundle.config', 'plugins.row.config', 'settings.section'] as const
+// AI-GENERATED-END
 
 /**
  * Project the configuration ledgers as one observable the page binds.
@@ -59,9 +78,12 @@ const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config', 's
 export function configLedgerSource(ctx: ClientContext): HostObservable<ConfigLedger> {
   let versions: readonly number[] = []
   let revision = -1
-  let ledger: ConfigLedger = { items: [], bundles: new Set(), rows: new Set(), sections: [] }
-  const keysOf = (name: 'plugins.bundle.config' | 'plugins.row.config'): ReadonlySet<string> =>
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 初始账本含分组与隐藏集合；keysOf 覆盖隐藏槽位
+  let ledger: ConfigLedger = { items: [], groups: [], hiddenBundles: new Set(), hiddenItems: new Set(), bundles: new Set(), rows: new Set(), sections: [] }
+  const keysOf = (name: 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.hidden' | 'plugins.item.hidden'): ReadonlySet<string> =>
     new Set(ctx.slots.entries(name).flatMap(entry => entry.options.key === undefined ? [] : [entry.options.key]))
+  // AI-GENERATED-END
   return {
     getSnapshot: () => {
       const next = SLOTS.map(name => ctx.slots.getVersion(name))
@@ -75,6 +97,17 @@ export function configLedgerSource(ctx: ClientContext): HostObservable<ConfigLed
             id: entry.options.id ?? '',
             label: resolveSlotLabel(entry.options.label) ?? '',
           })),
+          // AI-GENERATED-BEGIN
+          // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 投影桌面分组（注册项 inject 的 bundles 成员）与隐藏集合
+          groups: ctx.slots.entries('plugins.group').map(entry => ({
+            /* v8 ignore next -- list-slot registration requires id */
+            id: entry.options.id ?? '',
+            label: resolveSlotLabel(entry.options.label) ?? '',
+            bundles: [...(entry.inject?.().bundles as readonly string[] | undefined) ?? []],
+          })),
+          hiddenBundles: keysOf('plugins.bundle.hidden'),
+          hiddenItems: keysOf('plugins.item.hidden'),
+          // AI-GENERATED-END
           bundles: keysOf('plugins.bundle.config'),
           rows: keysOf('plugins.row.config'),
           sections: ctx.slots.entries('settings.section').map((entry) => {

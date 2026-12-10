@@ -33,10 +33,13 @@ export function OnboardingSurface({ children, exiting = false }: { children: Rea
     if (root !== null) root.element.style.opacity = exiting ? root.opacity : '0'
   }, [exiting])
 
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-settings-account@0.2.3-alpha.2.patch —— 根节点补充 data-desktop-onboarding-surface 标记，供桌面扩展识别 onboarding 表面
   return createPortal((
-    <div className={css.onboardingOverlay} data-exiting={exiting || undefined} role="presentation">
+    <div className={css.onboardingOverlay} data-desktop-onboarding-surface="" data-exiting={exiting || undefined} role="presentation">
       <div className={css.dragBand} data-window-drag aria-hidden="true" />
       <div className={css.onboardingStage} data-window-drag-controls>{children}</div>
     </div>
   ), document.body)
+  // AI-GENERATED-END
 }

@@ -7,12 +7,19 @@ import { tabLedgerSource } from '../src/client/tab-ledger.ts'
 interface Registration {
   options: { id?: string; key?: string; label?: string | (() => string) }
   module?: string
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 分组注册项经 inject 提供成员 bundles
+  inject?: () => Record<string, unknown>
+  // AI-GENERATED-END
 }
 
 /** A slot registry and locale stand-in: ledgers by slot, versions that move on registration, and a locale revision. */
 function bench() {
-  const entries: Record<string, Registration[]> = { 'plugins.item': [], 'plugins.bundle.config': [], 'plugins.row.config': [], 'plugins.tab': [], 'settings.section': [] }
-  const versions: Record<string, number> = { 'plugins.item': 0, 'plugins.bundle.config': 0, 'plugins.row.config': 0, 'plugins.tab': 0, 'settings.section': 0 }
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 夹具账本覆盖新增的分组/隐藏槽位
+  const entries: Record<string, Registration[]> = { 'plugins.group': [], 'plugins.bundle.hidden': [], 'plugins.item.hidden': [], 'plugins.item': [], 'plugins.bundle.config': [], 'plugins.row.config': [], 'plugins.tab': [], 'settings.section': [] }
+  const versions: Record<string, number> = { 'plugins.group': 0, 'plugins.bundle.hidden': 0, 'plugins.item.hidden': 0, 'plugins.item': 0, 'plugins.bundle.config': 0, 'plugins.row.config': 0, 'plugins.tab': 0, 'settings.section': 0 }
+  // AI-GENERATED-END
   const listeners = new Map<string, Set<() => void>>()
   const localeListeners = new Set<() => void>()
   let revision = 0
@@ -37,8 +44,11 @@ function bench() {
   }
   return {
     ctx: ctx as never,
-    register: (name: string, options: Registration['options'], module?: string): void => {
-      entries[name]?.push(module === undefined ? { options } : { options, module })
+    register: (name: string, options: Registration['options'], module?: string, inject?: Registration['inject']): void => {
+      // AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 夹具支持携带 inject 的分组注册项
+      entries[name]?.push({ options, ...module === undefined ? {} : { module }, ...inject === undefined ? {} : { inject } })
+      // AI-GENERATED-END
       versions[name] = (versions[name] ?? 0) + 1
       for (const listener of listeners.get(name) ?? []) listener()
     },
@@ -54,7 +64,10 @@ describe('configLedgerSource', () => {
   it('projects the official items in ledger order with locale-following labels, and the bundle and row keys', () => {
     const b = bench()
     const source = configLedgerSource(b.ctx)
-    expect(source.getSnapshot()).toEqual({ items: [], bundles: new Set(), rows: new Set(), sections: [] })
+    // AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 初始账本断言含分组/隐藏集合
+    expect(source.getSnapshot()).toEqual({ items: [], groups: [], hiddenBundles: new Set(), hiddenItems: new Set(), bundles: new Set(), rows: new Set(), sections: [] })
+    // AI-GENERATED-END
 
     let title = 'Shell'
     b.register('plugins.item', { id: 'bash', label: () => title })
@@ -66,6 +79,12 @@ describe('configLedgerSource', () => {
 
     expect(source.getSnapshot()).toEqual({
       items: [{ id: 'bash', label: 'Shell' }, { id: 'loop', label: 'Agent loop' }],
+      // AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 投影断言含分组/隐藏集合
+      groups: [],
+      hiddenBundles: new Set(),
+      hiddenItems: new Set(),
+      // AI-GENERATED-END
       bundles: new Set(['dsh-x']),
       rows: new Set(['dsh-x#row']),
       sections: [{ id: 'timeline', label: 'Shell', module: '@scope/dsh-timeline' }, { id: 'loose', label: 'Loose' }],
@@ -85,9 +104,31 @@ describe('configLedgerSource', () => {
     b.register('settings.section', { id: 'unlabelled' })
 
     expect(source.getSnapshot()).toEqual({
-      items: [{ id: 'bare', label: '' }], bundles: new Set(), rows: new Set(), sections: [{ id: 'unlabelled', label: 'unlabelled' }],
+      // AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 投影断言含分组/隐藏集合
+      items: [{ id: 'bare', label: '' }], groups: [], hiddenBundles: new Set(), hiddenItems: new Set(), bundles: new Set(), rows: new Set(), sections: [{ id: 'unlabelled', label: 'unlabelled' }],
+      // AI-GENERATED-END
     })
   })
+
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 分组投影读 inject 的 bundles；隐藏槽位按键集合投影
+  it('projects desktop groups with their injected members and the hidden bundle/item keys', () => {
+    const b = bench()
+    const source = configLedgerSource(b.ctx)
+    b.register('plugins.group', { id: 'beta', label: 'Beta plugins' }, undefined, () => ({ bundles: ['dsh-x', 'dsh-y'] }))
+    b.register('plugins.group', { id: 'bare' }, undefined, () => ({}))
+    b.register('plugins.bundle.hidden', { key: 'dsh-hidden' })
+    b.register('plugins.item.hidden', { key: 'computer' })
+    expect(source.getSnapshot()).toEqual({
+      items: [],
+      groups: [{ id: 'beta', label: 'Beta plugins', bundles: ['dsh-x', 'dsh-y'] }, { id: 'bare', label: '', bundles: [] }],
+      hiddenBundles: new Set(['dsh-hidden']),
+      hiddenItems: new Set(['computer']),
+      bundles: new Set(), rows: new Set(), sections: [],
+    })
+  })
+  // AI-GENERATED-END
 
   it('keeps its snapshot until a ledger or the locale moves, and follows every source while subscribed', () => {
     const b = bench()

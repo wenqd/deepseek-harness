@@ -193,3 +193,19 @@ export interface ConfigPageForm {
   /** Submit all field edits together with the revision the editor read. */
   readonly mutate: ConfigForm<Record<string, unknown>>['mutate']
 }
+
+// AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 新增桌面总览/分组/隐藏槽位契约
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface SlotMap {
+    'plugins.overview': { kind: 'list'; scope: 'root'; owner: {
+      onOpenBundle(name: string): void
+      onOpenItem(id: string): void
+    } }
+    'plugins.bundle.hidden': { kind: 'keyed'; scope: 'root' }
+    'plugins.item.hidden': { kind: 'keyed'; scope: 'root' }
+    /** A group of bundles with its own section and More page; the entry renders the notice above its cards and injects `{ bundles }`, its members in order. */
+    'plugins.group': { kind: 'list'; scope: 'root'; owner: { group: string } }
+  }
+}
+// AI-GENERATED-END

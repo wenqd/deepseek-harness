@@ -73,7 +73,10 @@ function deferred<T>() {
 
 /** A configuration ledger with nothing registered, as the page binds it beside the store. */
 const NO_CONFIG: HostObservable<ConfigLedger> = {
-  getSnapshot: () => ({ items: [], bundles: new Set(), rows: new Set(), sections: [] }),
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 账本新增分组/隐藏集合，空账本夹具同步
+  getSnapshot: () => ({ items: [], groups: [], hiddenBundles: new Set(), hiddenItems: new Set(), bundles: new Set(), rows: new Set(), sections: [] }),
+  // AI-GENERATED-END
   subscribe: () => () => {},
 }
 

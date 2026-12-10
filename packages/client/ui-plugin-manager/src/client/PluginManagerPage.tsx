@@ -8,7 +8,10 @@
  * the page declares.
  */
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+// AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 滚动位置记忆需要 useLayoutEffect
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+// AI-GENERATED-END
 import { createPortal } from 'react-dom'
 import type { PluginInstallFailureKind, Registry } from '@deepseek-ai/dsh-api-remotes/client'
 import {
@@ -50,6 +53,10 @@ export type PluginManagerPageProps =
     | 'plugins.item' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation'
     | 'plugins.add.actions' | 'plugins.tab'
     | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section'
+    // AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 页面渲染桌面总览与分组通知槽位
+    | 'plugins.overview' | 'plugins.group'
+    // AI-GENERATED-END
   >
   & PropsRenderFactories
   & InjectFace<PluginManagerFace & PluginHeaderLayoutFace>
@@ -526,8 +533,10 @@ function DetailTop({ crumbLabel, crumbText, onBack, icon, actions }: {
   readonly icon: ReactNode
   readonly actions?: ReactNode
 }): ReactNode {
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 详情页头标记 data-plugin-page-header="detail"
   return (
-    <div className={css.detailTop} data-window-drag>
+    <div className={css.detailTop} data-plugin-page-header="detail" data-window-drag>
       <button type="button" className={css.crumb} aria-label={crumbLabel} onClick={onBack}>
         <IconChevronDownOutlineRegular className={css.crumbIcon} aria-hidden="true" />
         <span>{crumbText}</span>
@@ -538,6 +547,7 @@ function DetailTop({ crumbLabel, crumbText, onBack, icon, actions }: {
       </div>
     </div>
   )
+  // AI-GENERATED-END
 }
 
 /** The registry version a finished version check offers for a package, when it offers one. */
@@ -744,7 +754,10 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
  * and configure controls, unless the Host reports an error and no rows; and where it comes from.
  */
 function PackageDetail({
-  pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactory, inMore, versions, detail,
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 分组 More 页打开的 bundle 用分组标题作面包屑
+  pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactory, inMore, moreLabel, versions, detail,
+  // AI-GENERATED-END
   onBack, onSetEnabled, onUninstall, onUpdate, onSetRowEnabled, onEnsureVersions, onCheckVersions, onUpdateVersion,
 }: {
   readonly pkg: PackageView
@@ -768,6 +781,11 @@ function PackageDetail({
   readonly renderSlot: RenderConfig
   readonly renderFactory: RenderFactory
   readonly inMore: boolean
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 打开来源分组的标题；缺省回退通用 More 标题
+  /** The desktop group's label when the bundle was opened from its More page. */
+  readonly moreLabel?: string | undefined
+  // AI-GENERATED-END
   readonly onBack: () => void
   readonly onSetEnabled: (enabled: boolean) => void
   readonly onUninstall: () => void
@@ -786,8 +804,11 @@ function PackageDetail({
   return (
     <div className={css.detail} data-plugin-detail={pkg.name}>
       <DetailTop
-        crumbLabel={inMore ? t('backToPackage', { name: t('moreTitle') }) : t('backToList')}
-        crumbText={t(inMore ? 'moreTitle' : 'crumbRoot')}
+        // AI-GENERATED-BEGIN
+        // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 面包屑优先使用来源分组标题
+        crumbLabel={inMore ? t('backToPackage', { name: moreLabel ?? t('moreTitle') }) : t('backToList')}
+        crumbText={inMore && moreLabel !== undefined ? moreLabel : t(inMore ? 'moreTitle' : 'crumbRoot')}
+        // AI-GENERATED-END
         onBack={onBack}
         icon={<PackageArtwork key={pkg.meta?.icon} src={pkg.meta?.icon} />}
         actions={(
@@ -1589,6 +1610,36 @@ function ConfirmDialog({ name, t, onConfirm, onCancel }: {
   )
 }
 
+// AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 桌面滚动位置记忆：
+// 记录每个视图离开时的 scrollTop，向更浅层级返回时恢复（未曾滚动的视图视为停在顶部）
+/**
+ * 页面_body 的滚动记忆：ref 绑定滚动容器并记录位置，view 在视图切换时按深度判断返回并恢复。
+ * @returns ref 回调与视图切换通知两个操作。
+ */
+function desktopScrollMemory() {
+  const positions = new Map<string, number>()
+  let body: HTMLElement | null = null
+  let key: string | undefined
+  let depth = 0
+  const record = () => { if (body !== null && key !== undefined) positions.set(key, body.scrollTop) }
+  return {
+    ref: (element: HTMLElement | null) => {
+      body?.removeEventListener('scroll', record)
+      body = element
+      body?.addEventListener('scroll', record, { passive: true })
+    },
+    view: (next: string, nextDepth: number) => {
+      const back = key !== undefined && nextDepth < depth
+      key = next
+      depth = nextDepth
+      // A view left before it was ever scrolled was left at its top.
+      if (back && body !== null) body.scrollTop = positions.get(next) ?? 0
+    },
+  }
+}
+// AI-GENERATED-END
+
 /** Render the plugin manager: the official plugins and installed bundles, their pages, the install dialog, and the confirmation. */
 export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const { t, ensure, renderSlot, resolveText } = props
@@ -1612,6 +1663,10 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const tabsId = useId()
   const [activation, setActivation] = useState<string | null>(null)
   const [headerRef] = useState(props.createHeaderRef)
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 每页面实例一份滚动记忆
+  const [desktopScroll] = useState(desktopScrollMemory)
+  // AI-GENERATED-END
   useEffect(() => { ensure() }, [ensure])
   // Installation highlights visible cards without changing the user's current page.
   const { highlight, clearHighlight } = { highlight: state.highlight, clearHighlight: props.clearHighlight }
@@ -1624,11 +1679,17 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   }, [highlight, clearHighlight])
   const noticeLine = state.notice === null || state.notice.kind === 'refresh-failed' ? null : noticeText(state.notice, t)
 
-  const listed = state.packages.filter(pkg => !HIDDEN_BUNDLES.has(pkg.name)
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— available 为全量可用 bundle；
+  // 桌面分组接管的 bundle 与隐藏 bundle 离开官方列表，隐藏 item 离开基础组
+  const available = state.packages.filter(pkg => !HIDDEN_BUNDLES.has(pkg.name)
     && (pkg.listedByDefault !== false || pkg.enabled || pkg.installed || rowsRunning(pkg))
     && (pkg.installed || pkg.official || pkg.error !== undefined))
+  const desktopGroupBundles = new Set(ledger.groups.flatMap(group => group.bundles))
+  const listed = available.filter(pkg => !ledger.hiddenBundles.has(pkg.name))
   const mine = listed.filter(pkg => !pkg.official)
-  const official = listed.filter(pkg => pkg.official)
+  const official = listed.filter(pkg => pkg.official && !desktopGroupBundles.has(pkg.name))
+  // AI-GENERATED-END
   // Both lists read one order over the eligible bundles: the main list holds the always-held ones plus the held-back
   // ones the profile enabled, and the More list holds the eligible ones, so enabling a bundle from the More list pins it
   // to the main list without moving it among its neighbours there.
@@ -1636,10 +1697,21 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const pinned = new Set(official.filter(pinnedToMainList).map(pkg => pkg.name))
   const extensions = ordered.filter(pkg => pinned.has(pkg.name))
   const more = ordered
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 桌面分组（仅保留有可用成员者）与当前打开的分组
+  const desktopGroups = ledger.groups
+    .map(group => ({ ...group, packages: group.bundles.flatMap(name => listed.filter(pkg => pkg.name === name)) }))
+    .filter(group => group.packages.length > 0)
+  const viewGroup = 'group' in view ? view.group : undefined
+  const openGroup = viewGroup === undefined ? undefined : desktopGroups.find(group => group.id === viewGroup)
+  // AI-GENERATED-END
   const loaded = state.status === 'ready' || state.status === 'error'
   const refreshing = state.refreshStatus === 'refreshing'
   const openPkg = view.kind === 'package' || view.kind === 'row'
-    ? listed.find(pkg => pkg.name === view.name)
+    // AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 打开的 bundle 从全量 available 查找（隐藏/分组成员仍可打开详情）
+    ? available.find(pkg => pkg.name === view.name)
+    // AI-GENERATED-END
     : undefined
   const openItem = view.kind === 'item' ? ledger.items.find(item => item.id === view.id) : undefined
   // A plugin's settings page also shows on the listed row whose module registered it, or else on the bundle whose
@@ -1661,7 +1733,18 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const openPkgInMore = openPkg !== undefined && openPkg.official && detailFromMore
   const returnTab = view.kind === 'package' || view.kind === 'row' ? view.returnTab : undefined
   const backToMore = openPkgInMore && returnTab === undefined
-  const pkgOrigin = returnTab !== undefined ? { returnTab } : backToMore ? { from: 'more' as const } : {}
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 返回 More 时携带分组 id；
+  // 视图键+深度驱动滚动记忆（more:1 / list:0 / row:3 / package:2 / item:2，kind 守卫仅为 TS 收窄，运行时等价）
+  const pkgOrigin = returnTab !== undefined ? { returnTab }
+    : backToMore ? { from: 'more' as const, ...openGroup === undefined ? {} : { group: openGroup.id } } : {}
+  const desktopScrollView: [string, number] = showsMoreList ? [`more:${viewGroup ?? ''}`, 1]
+    : showsMainList ? [`list:${tab}`, 0]
+    : openRow !== undefined && view.kind === 'row' ? [`row:${view.name}:${view.rowId}`, 3]
+    : openPkg !== undefined && (view.kind === 'package' || view.kind === 'row') ? [`package:${view.name}`, 2]
+    : [`item:${view.kind === 'item' ? view.id : ''}`, 2]
+  useLayoutEffect(() => { desktopScroll.view(...desktopScrollView) }, desktopScrollView)
+  // AI-GENERATED-END
   // The Installed tab's panel, whatever it currently shows; the More list is not a tab panel.
   const installedPanel = tabs.length === 0 || showsMoreList
     ? {}
@@ -1691,13 +1774,19 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
       busy={packageBusy(pkg)}
       highlighted={state.highlight === pkg.name}
       newer={versionUpdate(state.versions[pkg.name])}
-      onOpen={() => { setActivation(null); setView({ kind: 'package', name: pkg.name, ...showsMoreList ? { from: 'more' } : {} }) }}
+      // AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— More 列表打开的 bundle 记录来源分组
+      onOpen={() => { setActivation(null); setView({ kind: 'package', name: pkg.name, ...showsMoreList ? { from: 'more', ...openGroup === undefined ? {} : { group: openGroup.id } } : {} }) }}
+      // AI-GENERATED-END
       onSetEnabled={(enabled) => { setBundleEnabled(pkg.name, enabled) }}
     />
   )
-  const basicCards = ledger.items.map(item => (
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 隐藏的官方 item 不渲染基础组卡片
+  const basicCards = ledger.items.filter(item => !ledger.hiddenItems.has(item.id)).map(item => (
     <ItemCard key={`item:${item.id}`} item={item} t={t} renderSlot={renderSlot} onOpen={() => { setView({ kind: 'item', id: item.id }) }} />
   ))
+  // AI-GENERATED-END
   const renderGroup = (id: 'basic' | 'extensions' | 'bundles', heading: string, cards: readonly ReactNode[]): ReactNode => {
     const offersMore = id === 'extensions' && more.length > 0
     if (cards.length === 0 && !offersMore) return null
@@ -1715,6 +1804,23 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
       </section>
     )
   }
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 桌面分组区块：仅展示已启用成员卡片，More 进入该分组自己的列表页
+  const renderDesktopGroup = (group: (typeof desktopGroups)[number]): ReactNode => {
+    const cards = group.packages.filter(pkg => pkg.enabled).map(packageCard)
+    return (
+      <section key={`desktop-group:${group.id}`} className={css.group} data-plugin-scope="global" data-plugin-group={`desktop-${group.id}`}>
+        <div className={css.groupHead}>
+          <h3 className={css.groupTitle}>{group.label}</h3>
+          <Button size="sm" className={css.groupMore} onClick={() => { setView({ kind: 'more', group: group.id }) }}>
+            {t('moreAction')}<IconChevronRightOutlineRegular size={14} aria-hidden="true" />
+          </Button>
+        </div>
+        {cards.length > 0 ? <ul className={css.cards}>{cards}</ul> : null}
+      </section>
+    )
+  }
+  // AI-GENERATED-END
 
   return (
     <section className={css.page} data-plugin-panel aria-busy={state.status === 'loading' || refreshing}>
@@ -1723,10 +1829,16 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
           <Button size="sm" className={css.moreBack} aria-label={t('backToList')} onClick={() => { setView({ kind: 'list' }) }}>
             <IconChevronLeftOutlineMedium size={20} aria-hidden="true" />
           </Button>
-          <h1 className={css.pageTitle}>{t('moreTitle')}</h1>
+          {/* AI-GENERATED-BEGIN */}
+          {/* 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 分组 More 页标题使用分组标题 */}
+          <h1 className={css.pageTitle}>{openGroup !== undefined ? openGroup.label : t('moreTitle')}</h1>
+          {/* AI-GENERATED-END */}
         </header>
       ) : null}
-      <div className={css.pageBody} data-plugin-body>
+      {/* AI-GENERATED-BEGIN */}
+      {/* 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 页面 body 绑定滚动记忆 ref */}
+      <div className={css.pageBody} data-plugin-body ref={desktopScroll.ref}>
+      {/* AI-GENERATED-END */}
         {showsMainList
           ? (
             <div
@@ -1734,7 +1846,10 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               data-plugin-bar
               ref={headerRef}
             >
-              <header className={css.pageHead} data-window-drag>
+              {/* AI-GENERATED-BEGIN */}
+              {/* 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 列表页头标记 data-plugin-page-header="list" */}
+              <header className={css.pageHead} data-plugin-page-header="list" data-window-drag>
+              {/* AI-GENERATED-END */}
                 <div className={css.pageHeading}>
                   <h1 className={css.pageTitle} data-plugin-header-part="title">{t('title')}</h1>
                   <div className={css.pageIntro} data-plugin-header-part="intro">
@@ -1799,6 +1914,24 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
             </div>
           )
           : null}
+        {/* AI-GENERATED-BEGIN */}
+        {/* 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 已安装主列表就绪后渲染桌面总览槽位，
+            提供打开 bundle/item 详情的回调（目标不在目录中则忽略） */}
+        {onInstalled && showsMainList && loaded
+          ? renderSlot('plugins.overview', {
+            onOpenBundle: (name) => {
+              if (!available.some(pkg => pkg.name === name)) return
+              setActivation(null)
+              setView({ kind: 'package', name })
+            },
+            onOpenItem: (id) => {
+              if (!ledger.items.some(item => item.id === id)) return
+              setActivation(null)
+              setView({ kind: 'item', id })
+            },
+          })
+          : null}
+        {/* AI-GENERATED-END */}
         {installedCards && !loaded ? (
           <div className={css.installedPanel} {...installedPanel}>
             {state.status === 'loading' ? <ListSkeleton label={t('loading')} /> : null}
@@ -1859,6 +1992,10 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               renderFactory={props.renderFactorySlot}
               renderSlot={renderSlot}
               inMore={backToMore}
+              // AI-GENERATED-BEGIN
+              // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 传入来源分组标题作面包屑
+              moreLabel={backToMore && openGroup !== undefined ? openGroup.label : undefined}
+              // AI-GENERATED-END
               detail={(
                 <BundleDetailSection name={openPkg.name} version={openPkg.version} fromNpm={openPkg.availability === 'missing'}
                   language={language} details={bundleDetails} t={t}
@@ -1866,7 +2003,10 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               )}
               onBack={() => {
                 if (returnTab !== undefined) setTab(returnTab)
-                setView({ kind: backToMore ? 'more' : 'list' })
+                // AI-GENERATED-BEGIN
+                // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 返回 More 时回到来源分组页
+                setView(backToMore ? { kind: 'more', ...openGroup === undefined ? {} : { group: openGroup.id } } : { kind: 'list' })
+                // AI-GENERATED-END
               }}
               onSetEnabled={(enabled) => { setBundleEnabled(openPkg.name, enabled) }}
               onUninstall={() => { props.uninstall(openPkg.name) }}
@@ -1889,10 +2029,20 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               <div className={css.installedPanel} {...installedPanel}>
                 {showsMoreList ? (
                   <section className={css.group} data-plugin-scope="global" data-plugin-group="more">
-                    <ul className={css.cards}>{more.map(packageCard)}</ul>
+                    {/* AI-GENERATED-BEGIN */}
+                    {/* 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 分组 More 页先渲染该分组的通知槽位，再列分组成员；普通 More 页保持全量 */}
+                    <>
+                      {openGroup === undefined ? null : renderSlot('plugins.group', { group: openGroup.id }, { only: openGroup.id })}
+                      <ul className={css.cards}>{(openGroup === undefined ? more : openGroup.packages).map(packageCard)}</ul>
+                    </>
+                    {/* AI-GENERATED-END */}
                   </section>
                 ) : (
                   <>
+                    {/* AI-GENERATED-BEGIN */}
+                    {/* 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 主列表在基础组之前渲染桌面分组区块 */}
+                    {desktopGroups.map(renderDesktopGroup)}
+                    {/* AI-GENERATED-END */}
                     {renderGroup('basic', t('basicTitle'), basicCards)}
                     {renderGroup('extensions', t('extensionsTitle'), extensions.map(packageCard))}
                     {renderGroup('bundles', t('bundlesTitle'), mine.map(packageCard))}
@@ -1919,7 +2069,10 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
             onDismiss: () => { setActivation(null) },
             onOpenDetails: () => {
               setActivation(null)
-              setView({ kind: 'package', name: activated.name, ...showsMoreList ? { from: 'more' } : {} })
+              // AI-GENERATED-BEGIN
+              // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 激活引导打开详情时同样记录来源分组
+              setView({ kind: 'package', name: activated.name, ...showsMoreList ? { from: 'more', ...openGroup === undefined ? {} : { group: openGroup.id } } : {} })
+              // AI-GENERATED-END
             },
           }, { entryKey: activated.name }) : null}
       </div>

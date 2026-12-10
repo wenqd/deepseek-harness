@@ -2,6 +2,10 @@
 import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import type { TranscriptViewMode } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { Context } from '@deepseek-ai/cordis'
+// AI-GENERATED-BEGIN
+// 溯源: app/patches/dsh-client-ui-settings-account@0.2.3-alpha.2.patch —— 槽位契约的 render 回调返回 ReactNode
+import type { ReactNode } from 'react'
+// AI-GENERATED-END
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -40,6 +44,20 @@ export type { AccountUi, AccountUiState, AccountNotificationsOwnerProps } from '
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap { 'settings.account': AccountKey }
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-settings-account@0.2.3-alpha.2.patch —— 声明 onboarding.desktop.before 槽位契约，
+  // 桌面扩展（BYOK 引导）经此槽位接管官方 onboarding 之前的续页
+  interface SlotMap {
+    'onboarding.desktop.before': { kind: 'single'; scope: 'root'; owner: {
+      accountStatus: 'loading' | 'error' | 'signed-out' | 'credential-stored'
+      openLogin(): void
+      renderSurface(children: ReactNode): ReactNode
+      renderNavigation(options: { busy: boolean; onBack?: (() => void) | undefined; onSkip(): void }): ReactNode
+      renderLoading(): ReactNode
+      renderNext(): ReactNode
+    } }
+  }
+  // AI-GENERATED-END
 }
 
 /** Services required by account settings. */
@@ -263,7 +281,10 @@ export function apply(ctx: Context): void {
       ctx.configForms.get<{ transcriptView?: TranscriptViewMode | null; performanceUsage: 'compact' | 'detailed' }>('ui-chat'),
       enabled => ctx.configForms.developerTools.setEnabled(enabled),
       operations.hooks.account,
-      readOnboardingApiKeyPresence,
+      // AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-client-ui-settings-account@0.2.3-alpha.2.patch —— 凭据探测传入 ctx，桥缺省时走 Remote 目录扫描
+      () => readOnboardingApiKeyPresence(ctx),
+      // AI-GENERATED-END
       ctx.configForms.describe(),
     )
     ctx.effect(() => () => { controller.dispose() }, 'account: desktop onboarding lifetime')
@@ -277,8 +298,13 @@ export function apply(ctx: Context): void {
       return () => { for (const dispose of disposers) dispose() }
     }, 'account: desktop credential readiness')
     ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+      // AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-client-ui-settings-account@0.2.3-alpha.2.patch —— 声明 onboarding.desktop.before 子槽位并注入 openDesktopLogin
       name: 'shell.overlay', id: 'desktop-onboarding', locale: 'settings.account',
+      children: { 'onboarding.desktop.before': { kind: 'single', scope: 'root' } },
       inject: (): DesktopOnboardingInjected => ({
+        openDesktopLogin: () => operations.showLogin(true),
+        // AI-GENERATED-END
         hooks: { account: operations.hooks.account, onboarding: controller.state },
         setVisible: (visible: boolean) => {
           if (snapshot.desktopOnboardingVisible !== visible) publish({ ...snapshot, desktopOnboardingVisible: visible })

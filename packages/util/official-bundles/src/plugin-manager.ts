@@ -64,6 +64,10 @@ export const MORE_BUNDLES: readonly string[] = [
 
 /** Official bundles the plugin manager marks with the Experimental badge. */
 export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
+  // AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— oar 标记为实验性 bundle（Experimental 徽章）
+  '@deepseek-ai/dsh-experimental-subagent-oar',
+  // AI-GENERATED-END
   '@deepseek-ai/dsh-cua-bundle',
   '@deepseek-ai/dsh-cua-mcp',
   '@deepseek-ai/dsh-timeline',

@@ -144,6 +144,13 @@ export function apply(ctx: ClientContext): void {
           retryClient: () => { void ctx.modules.entries.retry().catch((error: unknown) => { ctx.logger.error(error) }) },
         }),
         children: {
+          // AI-GENERATED-BEGIN
+          // 溯源: app/patches/dsh-client-ui-plugin-manager@0.2.3-alpha.2.patch —— 声明桌面总览/分组/隐藏子槽位
+          'plugins.overview': { kind: 'list', scope: 'root' },
+          'plugins.group': { kind: 'list', scope: 'root' },
+          'plugins.bundle.hidden': { kind: 'keyed', scope: 'root' },
+          'plugins.item.hidden': { kind: 'keyed', scope: 'root' },
+          // AI-GENERATED-END
           'plugins.add.actions': { kind: 'list', scope: 'root' },
           'plugins.tab': { kind: 'list', scope: 'root' },
           'plugins.item': { kind: 'list', scope: 'root' },
