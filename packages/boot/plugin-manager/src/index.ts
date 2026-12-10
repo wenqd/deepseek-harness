@@ -141,6 +141,14 @@ function stringField(manifest: object, field: string): string | undefined {
 /** The fields of the dsh installation's own manifest the manager reads. */
 interface InstallationManifest {
   dependencies?: Record<string, string>
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-plugin-manager@0.2.3-alpha.2.patch ——
+  // 安装锚声明的可选 bundle 与互斥组（JSON 实际形态仍由 Array.isArray 守卫）
+  dsh?: {
+    optionalBundles?: readonly string[]
+    exclusiveBundles?: readonly (readonly string[])[]
+  }
+  //AI-GENERATED-END
 }
 
 /** What a package manifest says about the package: identity, one-liner, and whether it is a bundle. */
@@ -526,7 +534,11 @@ export class PluginManager extends TypertRemoteService {
     const runtimeVersion = getDshRuntimeVersion()
     for (const name of names) {
       const installed = dependencies.includes(name)
-      const optional = OPTIONAL_BUNDLES.includes(name)
+      //AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-plugin-manager@0.2.3-alpha.2.patch ——
+      // 安装锚 package.json 的 dsh.optionalBundles 也声明可选 bundle（须已随安装分发）
+      const optional = OPTIONAL_BUNDLES.includes(name) || (Array.isArray(installation.dsh?.optionalBundles) && installation.dsh.optionalBundles.includes(name) && Object.hasOwn(installation.dependencies ?? {}, name))
+      //AI-GENERATED-END
       const enabled = selected.includes(name)
       const shipped = Object.hasOwn(installation.dependencies ?? {}, name)
       const offered = catalog.get(name)
@@ -1291,7 +1303,18 @@ export class PluginManager extends TypertRemoteService {
     if (!enabled && previous.includes(name)) {
       if (this.protectsManager(name)) throw new ManagementFailure('management-required')
     }
-    const bundles = enabled ? [...previous, ...previous.includes(name) ? [] : [name]] : previous.filter(item => item !== name)
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-plugin-manager@0.2.3-alpha.2.patch ——
+    // 安装锚 dsh.exclusiveBundles 声明互斥组：启用一个 bundle 时顶掉同组已启用的其他
+    // bundle；被顶掉者若受管理保护则拒绝整个操作。
+    const installation = JSON.parse(readFileSync(this.profile.installAnchor, 'utf8')) as InstallationManifest
+    const exclusive = enabled && Array.isArray(installation.dsh?.exclusiveBundles)
+      ? installation.dsh.exclusiveBundles.find(group => Array.isArray(group) && group.includes(name)) ?? []
+      : []
+    const displaced = previous.filter(item => item !== name && exclusive.includes(item))
+    if (displaced.some(item => this.protectsManager(item))) throw new ManagementFailure('management-required')
+    const bundles = enabled ? [...previous.filter(item => !displaced.includes(item)), ...previous.includes(name) ? [] : [name]] : previous.filter(item => item !== name)
+    //AI-GENERATED-END
     if (JSON.stringify(previous) === JSON.stringify(bundles)) return
     manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles } }
     await saveManifest(this.profile.dir, manifest)

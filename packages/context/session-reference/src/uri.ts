@@ -78,6 +78,18 @@ export function parseSessionReferenceText(text: string): ParsedSessionReferenceT
     const uri = markdownUri ?? bareUri
     /* v8 ignore next -- the two-alternative regex always captures exactly one URI group. */
     if (uri === undefined) throw new SessionReferenceError('session reference URI is missing', 'SESSION_REFERENCE_INVALID_REFERENCE')
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-session-reference@0.2.3-alpha.2.patch ——
+    // 裸候选串不是规范 URI 时原文保留（只有 Markdown 提及才报错），避免普通文本里的
+    // dsh-session: 字样让整段解析抛错。
+    if (markdownUri === undefined) {
+      try {
+        decodeSessionReferenceUri(uri)
+      } catch {
+        return _match
+      }
+    }
+    //AI-GENERATED-END
     const sessionId = decodeSessionReferenceUri(uri)
     const label = rawLabel === undefined ? sessionId : unescapeLabel(rawLabel)
     references.push({ sessionId, label })

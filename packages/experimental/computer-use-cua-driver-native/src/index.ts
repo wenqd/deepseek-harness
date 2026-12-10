@@ -113,6 +113,26 @@ export async function apply(ctx: Context): Promise<void> {
         async call(args, execution) {
           const combined = AbortSignal.any([execution.signal, lifetime.signal])
           combined.throwIfAborted()
+          //AI-GENERATED-BEGIN
+          // 溯源: app/patches/dsh-experimental-computer-use-cua-driver-native@0.2.3-alpha.2.patch ——
+          // 桌面宿主拥有 OS 权限弹窗：check_permissions 先查屏幕/辅助功能权限，prompt 时经
+          // Desktop 设置请求授权；驱动仍报告其进程的真实权限。
+          const desktop = inner.get('desktopPermissions')
+          if (tool.name === 'check_permissions' && desktop) {
+            const states = await Promise.all(['screen', 'accessibility'].map(permission => desktop.query(permission)))
+            combined.throwIfAborted()
+            if (args.prompt === true) {
+              for (const state of states) {
+                if (state.status !== 'granted' && (state.canRequest || state.canOpenSettings)) {
+                  await desktop.request(state.permission)
+                  combined.throwIfAborted()
+                }
+              }
+            }
+            // Desktop owns prompting; the driver still reports its actual process permissions.
+            args = { ...args, prompt: false }
+          }
+          //AI-GENERATED-END
           const result = await activeDriver.callTool(tool.name, JSON.stringify(args), { signal: combined }).catch((error: unknown) => {
             combined.throwIfAborted()
             throw new CuaDriverError(error instanceof Error ? error.message : String(error), 'CUA_DRIVER_FAILED', { cause: error })
@@ -143,7 +163,11 @@ export async function apply(ctx: Context): Promise<void> {
     inner.systemPrompt.section({
       name: 'computer-use:cua-driver-native',
       order: inner.systemPrompt.getSectionOrder('TOOL_COMPUTER_USE'),
-      text: GUIDANCE,
+      //AI-GENERATED-BEGIN
+      // 溯源: dsh-experimental-computer-use-cua-driver-native@0.2.3-alpha.2.patch ——
+      // 桌面宿主在场时补充权限请求指引
+      text: GUIDANCE + (inner.get('desktopPermissions') ? '\n\nDesktop manages OS permission requests. check_permissions with prompt: true opens Desktop Settings for missing grants; ask the user to authorize there, then recheck with prompt: false. Desktop permission status never substitutes for the driver\'s own status.' : ''),
+      //AI-GENERATED-END
       retirement: 'The instructions for computer-use:cua-driver-native no longer apply.',
     })
   }

@@ -74,6 +74,35 @@ export function markdownOf(bytes: Uint8Array): string {
   return new TextDecoder().decode(bytes).replace(/^\uFEFF/u, '').replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u, '')
 }
 
+//AI-GENERATED-BEGIN
+/**
+ * 溯源: app/patches/dsh-plugin-detail@0.2.3-alpha.2.patch ——
+ * 未声明 meta.detail 的包按常见命名读翻译版 README：中文显示语言读中文版，
+ * 其余读英文版（所有语言链的终点）；DSH 官方包的 README 本体即中文。
+ */
+const TRANSLATED_READMES: Record<'zh' | 'en', readonly string[]> = {
+  zh: ['README.zh.md', 'README.zh-CN.md', 'README-zh.md', 'README-zh-CN.md', 'README_zh.md', 'README_ZH.md', 'README_CN.md'],
+  en: ['README.en.md', 'README.en-US.md', 'README-en.md', 'README_en.md', 'README_EN.md'],
+}
+
+/** 包拥有的第一个翻译版 README；所有名字并发读取，靠前的读取失败则抛出。 */
+async function translatedReadme(
+  files: DetailFiles, dir: string, languages: readonly string[], maxBytes: number, signal: AbortSignal,
+): Promise<{ path: string, bytes: Uint8Array } | undefined> {
+  const names = TRANSLATED_READMES[languages[0]?.split('-')[0] === 'zh' ? 'zh' : 'en']
+  const reads = names.map(name => files.read(joinPath(dir, name), maxBytes, signal).then(
+    bytes => ({ bytes }),
+    (error: unknown) => ({ error }),
+  ))
+  for (const [index, name] of names.entries()) {
+    const result = await reads[index]
+    if ('error' in result) throw result.error
+    if (result.bytes !== undefined) return { path: joinPath(dir, name), bytes: result.bytes }
+  }
+  return undefined
+}
+//AI-GENERATED-END
+
 /** A package's detail document. */
 export interface PackageDocument {
   /** `locale` for the file `meta.detail` names, `readme` for the package's README. */
@@ -106,6 +135,11 @@ export async function readPackageDocument(
     if (bytes === undefined) throw new DetailFailure('invalid', `${path}, named by meta.detail, does not exist`)
     return { origin: 'locale', path, markdown: markdownOf(bytes) }
   }
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-plugin-detail@0.2.3-alpha.2.patch —— 翻译版 README 优先于 README 本体
+  const translated = await translatedReadme(files, dir, languages, maxBytes, signal)
+  if (translated !== undefined) return { origin: 'readme', path: translated.path, markdown: markdownOf(translated.bytes) }
+  //AI-GENERATED-END
   const readme = await files.readme(dir, maxBytes, signal)
   return readme === undefined ? undefined : { origin: 'readme', path: readme.path, markdown: markdownOf(readme.bytes) }
 }

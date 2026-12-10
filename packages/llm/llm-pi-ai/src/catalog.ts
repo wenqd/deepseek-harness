@@ -816,7 +816,16 @@ function resolveModelCompat(
     }
     configured[field] = value
   }
-  if (Object.keys(configured).length === 0) return {}
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-llm-pi-ai@0.2.3-alpha.2.patch ——
+  // 自定义路由（pi-ai 无内置 catalog）面向自部署网关，多数拒绝 developer 角色；
+  // 默认保守的 system 角色，显式配置仍可覆盖；catalog 路由保持各自 installed 检测。
+  const conservative: Record<string, unknown> =
+    catalogProvider(provider) === undefined && gate?.supportsDeveloperRole === 'offer'
+      ? { supportsDeveloperRole: false }
+      : {}
+  if (Object.keys(configured).length === 0 && Object.keys(conservative).length === 0) return {}
+  //AI-GENERATED-END
   // The installed entry's compat matches the entry's OWN api — a route-level
   // `api` repoint (an anthropic catalog served through an OpenAI-compatible
   // gateway) leaves `base.compat` in the other protocol's shape, so it is
@@ -824,7 +833,10 @@ function resolveModelCompat(
   // model starts from pi-ai's baseURL-derived detection instead, which is
   // what a protocol change means for every other compat field too.
   const inherited = base?.api === api ? base.compat : undefined
-  return { compat: { ...inherited, ...configured } as ModelCompat }
+  //AI-GENERATED-BEGIN
+  // 溯源: dsh-llm-pi-ai@0.2.3-alpha.2.patch —— conservative 先铺底，显式配置优先
+  return { compat: { ...conservative, ...inherited, ...configured } as ModelCompat }
+  //AI-GENERATED-END
 }
 
 /** One route's materialized catalog, plus the request caps its profile chose. */

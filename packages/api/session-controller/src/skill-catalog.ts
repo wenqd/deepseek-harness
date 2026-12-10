@@ -47,7 +47,19 @@ export class SessionSkillCatalog extends TypertRemoteService {
         ?? this.ctx.workingDirectory.defaultDirectory
       agentPreset = observation.projections.values.agentPreset ?? undefined
       const live = this.ctx.agents.get(sessionId)
-      if (live !== undefined) cwd = await this.ctx.workingDirectory.ensure(live, signal)
+      //AI-GENERATED-BEGIN
+      // 溯源: app/patches/dsh-api-session-controller@0.2.3-alpha.2.patch ——
+      // 会话的项目目录与记录的原目录都已不存在时，仍按记录目录列出用户/随包技能；
+      // 此处若抛错会清空输入框的 `/` 技能组。仅吞 WORKING_DIRECTORY_UNAVAILABLE。
+      if (live !== undefined) {
+        try {
+          cwd = await this.ctx.workingDirectory.ensure(live, signal)
+        } catch (error) {
+          const wd = error as { name?: string, code?: string } | null
+          if (wd?.name !== 'WorkingDirectoryError' || wd.code !== 'WORKING_DIRECTORY_UNAVAILABLE') throw error
+        }
+      }
+      //AI-GENERATED-END
     } catch (error: unknown) {
       if (error instanceof SessionQueryError
         && error.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
