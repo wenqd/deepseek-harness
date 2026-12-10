@@ -860,8 +860,12 @@ describe('compat switches', () => {
       },
     }, 'acme-gateway')
 
-    expect(models.get('dialect-default')?.compat).toEqual({ thinkingFormat: 'deepseek' })
-    expect(models.get('dialect-odd')?.compat).toEqual({ thinkingFormat: 'openai', supportsReasoningEffort: false })
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-llm-pi-ai@0.2.3-alpha.2.patch —— 自定义路由（无 catalog）默认
+    // 保守 supportsDeveloperRole:false，故全量断言含该字段。
+    expect(models.get('dialect-default')?.compat).toEqual({ supportsDeveloperRole: false, thinkingFormat: 'deepseek' })
+    expect(models.get('dialect-odd')?.compat).toEqual({ supportsDeveloperRole: false, thinkingFormat: 'openai', supportsReasoningEffort: false })
+    //AI-GENERATED-END
   })
 
   it('merges the switches over the catalog entry’s own compat instead of replacing it', () => {
@@ -996,10 +1000,14 @@ describe('compat switches', () => {
       },
     }, 'acme-qwen')
 
+    //AI-GENERATED-BEGIN
+    // 溯源: dsh-llm-pi-ai@0.2.3-alpha.2.patch —— 自定义路由保守 developer-role 默认入全量断言
     expect(models.get('qwen-local')?.compat).toEqual({
+      supportsDeveloperRole: false,
       thinkingFormat: 'qwen-chat-template',
       chatTemplateKwargs: { enable_thinking: { $var: 'thinking.enabled' } },
     })
+    //AI-GENERATED-END
   })
 
   it('carries private-endpoint stream and reasoning controls', () => {
@@ -1019,12 +1027,16 @@ describe('compat switches', () => {
       },
     }, 'acme-baseten')
 
+    //AI-GENERATED-BEGIN
+    // 溯源: dsh-llm-pi-ai@0.2.3-alpha.2.patch —— 自定义路由保守 developer-role 默认入全量断言
     expect(models.get('reasoning-local')?.compat).toEqual({
+      supportsDeveloperRole: false,
       supportsFinishReason: false,
       thinkingFormat: 'baseten',
       chatTemplateArgs: { enable_thinking: { $var: 'thinking.enabled' } },
       supportsThinkingTokenBudget: true,
     })
+    //AI-GENERATED-END
   })
 
   it('rejects a model switch on an unrecognized protocol as having no configurable compat', () => {

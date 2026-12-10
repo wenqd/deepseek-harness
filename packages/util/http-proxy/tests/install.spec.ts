@@ -171,7 +171,13 @@ describe('installProxyFromEnvironment', () => {
     await expect((await fetch(originUrl)).text()).resolves.toBe('DIRECT')
   })
 
-  it('installs no dispatcher and touches no environment when the user exported none', async () => {
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-http-proxy@0.2.3-alpha.2.patch（nodejs/undici#5360; desktop#1626）——
+  // 行为变更：运行时自带 undici ≥8 时 direct 策略保持无操作；undici 7（Node 24）则安装
+  // 随包 undici 8 dispatcher 规避其 HTTP/1 解析器断言崩溃。按版本分支断言。
+  it('installs no dispatcher and touches no environment when the user exported none (undici >= 8)', async () => {
+    const original = Object.getOwnPropertyDescriptor(process.versions, 'undici')
+    Object.defineProperty(process.versions, 'undici', { value: '8.0.0', configurable: true })
     const before = getGlobalDispatcher()
     process.env.HTTP_PROXY = 'http://untouched.example'
     const { dispose, reported } = await install(env({}))
@@ -183,8 +189,28 @@ describe('installProxyFromEnvironment', () => {
     } finally {
       await dispose()
       delete process.env.HTTP_PROXY
+      if (original === undefined) Reflect.deleteProperty(process.versions, 'undici')
+      else Object.defineProperty(process.versions, 'undici', original)
     }
   })
+
+  it('installs the bundled undici 8 dispatcher for a direct policy on undici 7 runtimes', async () => {
+    const original = Object.getOwnPropertyDescriptor(process.versions, 'undici')
+    Object.defineProperty(process.versions, 'undici', { value: '7.0.0', configurable: true })
+    const before = getGlobalDispatcher()
+    const { dispose, reported } = await install(env({}))
+    try {
+      expect(getGlobalDispatcher()).not.toBe(before)
+      expect(reported).toEqual([])
+      expect(proxyRouteFor(new URL(proxyTarget))).toEqual({ proxied: false })
+    } finally {
+      await dispose()
+      if (original === undefined) Reflect.deleteProperty(process.versions, 'undici')
+      else Object.defineProperty(process.versions, 'undici', original)
+    }
+    expect(getGlobalDispatcher()).toBe(before)
+  })
+  //AI-GENERATED-END
 
   it('keeps a scheme direct when the policy refused the proxy the user named for it', async () => {
     // What `HTTPS_PROXY=socks5://…` plus `HTTP_PROXY=http://p` resolves to: http proxied, https

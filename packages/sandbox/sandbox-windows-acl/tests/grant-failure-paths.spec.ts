@@ -6,14 +6,28 @@
  * platform; the real-FFI round-trip lives in grant.spec.ts (win32 only).
  */
 
-import { describe, expect, it, vi } from 'vitest'
+//AI-GENERATED-BEGIN
+// grantWrite 的程序目录守卫经 realpathSync.native 解析路径，测试须用真实存在的目录：补充真实临时目录与清理所需导入
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { tmpdir } from 'node:os'
+//AI-GENERATED-END
 import koffi from 'koffi'
 
 import type { NativePtr, Win32Bindings } from '../src/ffi.ts'
 import { AclWriteGrant } from '../src/index.ts'
 
 const PVOID = koffi.pointer('void')
+
+//AI-GENERATED-BEGIN
+// grantWrite 的程序目录守卫经 realpathSync.native 解析路径，测试须用真实存在的目录
+const grantedDir = mkdtempSync(join(tmpdir(), 'dsh-acl-grant-test-'))
+// 测试结束后清理临时目录，避免残留
+afterAll(() => {
+  rmSync(grantedDir, { recursive: true, force: true })
+})
+//AI-GENERATED-END
 
 /** Stub binding table: only the members a test drives, so the rest are never called. */
 function stubBindings(overrides: Partial<Win32Bindings>): Win32Bindings {
@@ -90,8 +104,11 @@ describe('AclWriteGrant failure paths', () => {
   it('dispose aggregates a failing revocation into an AggregateError (best-effort cleanup)', () => {
     const { api, failReads } = grantThenFailApi()
     const grant = AclWriteGrant.create('S-1-4-42-42', api)
-    grant.add('C:\\granted')
-    expect(grant.paths).toEqual(['C:\\granted'])
+    //AI-GENERATED-BEGIN
+    // 假路径 'C:\granted' 换成真实临时目录：grantWrite 守卫做 realpath，路径必须真实存在
+    grant.add(grantedDir)
+    expect(grant.paths).toEqual([grantedDir])
+    //AI-GENERATED-END
     failReads()
     expect(() =>{  grant.dispose() }).toThrow(AggregateError)
   })

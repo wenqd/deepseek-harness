@@ -8,9 +8,17 @@
  * the real-FFI round-trip lives in acl.spec.ts (win32 only).
  */
 
+//AI-GENERATED-BEGIN
+// grantWrite 的程序目录守卫经 realpathSync.native 解析路径，测试须用真实存在的目录：补充真实临时目录与清理所需导入
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+//AI-GENERATED-END
 import { Win32Error } from '@deepseek-ai/dsh-win32-process'
-import { describe, expect, it, vi } from 'vitest'
+//AI-GENERATED-BEGIN
+// afterAll 用于测试结束后清理真实临时目录
+import { afterAll, describe, expect, it, vi } from 'vitest'
+//AI-GENERATED-END
 import type { Mock } from 'vitest'
 import koffi from 'koffi'
 
@@ -20,6 +28,17 @@ import type { NativePtr, Win32Bindings } from '../src/ffi.ts'
 import * as abi from '../src/win32-abi.ts'
 
 const PVOID = koffi.pointer('void')
+
+//AI-GENERATED-BEGIN
+// grantWrite 的程序目录守卫（assertOutsideProgramDirectory → containsDirectory）经
+// realpathSync.native 解析路径，要求路径真实存在，测试须用真实存在的目录：
+// 用真实临时目录替代假路径 'C:\granted'（withPathLock/revokeWrite 直调不做 realpath，保留假路径）。
+const grantedDir = mkdtempSync(join(tmpdir(), 'dsh-acl-test-'))
+// 测试结束后清理临时目录，避免残留
+afterAll(() => {
+  rmSync(grantedDir, { recursive: true, force: true })
+})
+//AI-GENERATED-END
 
 /** The stub the grant/revoke happy path needs; every call succeeds until a field is overridden per test. */
 function aclApi(overrides: Partial<Win32Bindings> = {}): Win32Bindings {
@@ -231,7 +250,7 @@ describe('buildLowLabelAcl failure paths', () => {
     const api = aclApi({ getLengthSid: vi.fn(() => 0) })
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -243,7 +262,7 @@ describe('buildLowLabelAcl failure paths', () => {
     const api = aclApi({ localAlloc: vi.fn(() => 0n as NativePtr) })
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -256,7 +275,7 @@ describe('buildLowLabelAcl failure paths', () => {
     const api = aclApi({ initializeAcl: vi.fn(() => 0), localFree })
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -270,7 +289,7 @@ describe('buildLowLabelAcl failure paths', () => {
     const api = aclApi({ addMandatoryAce: vi.fn(() => 0), localFree })
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -286,7 +305,7 @@ describe('mergeAndApply failure paths', () => {
     const sid = craftSid(1, 0)
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', sid, craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, sid, craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -299,7 +318,7 @@ describe('mergeAndApply failure paths', () => {
     const sid = craftSid(1, 0)
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', sid, craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, sid, craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -317,7 +336,7 @@ describe('mergeAndApply failure paths', () => {
     const sid = craftSid(1, 0)
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', sid, craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, sid, craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -336,7 +355,7 @@ describe('mergeAndApply failure paths', () => {
     const sid = craftSid(1, 0)
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', sid, craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, sid, craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -351,7 +370,7 @@ describe('mergeAndApply failure paths', () => {
     const sid = craftSid(1, 0)
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', sid, craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, sid, craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -369,7 +388,7 @@ describe('mergeAndApply failure paths', () => {
     const sid = craftSid(1, 0)
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', sid, craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, sid, craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -384,7 +403,7 @@ describe('mergeAndApply failure paths', () => {
     const sid = craftSid(1, 0)
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', sid, craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, sid, craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -406,7 +425,7 @@ describe('mergeAndApply failure paths', () => {
     const sid = craftSid(1, 0)
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', sid, craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, sid, craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -466,7 +485,7 @@ describe('mergeAndApply failure paths', () => {
     })
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -481,7 +500,7 @@ describe('mergeAndApply failure paths', () => {
     const api = aclApi({ setEntriesInAclW: vi.fn(() => 5), localFree })
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -499,7 +518,7 @@ describe('mergeAndApply failure paths', () => {
     })
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
+      grantWrite(api, grantedDir, craftSid(1, 0), craftLowLabelSid(), craftWorldSid())
     } catch (error) {
       caught = error
     }
@@ -583,7 +602,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       localFree,
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).not.toHaveBeenCalled()
     expect(localFree).toHaveBeenCalledWith(6n)
   })
@@ -600,7 +619,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       localFree,
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).not.toHaveBeenCalled()
     expect(localFree).not.toHaveBeenCalled()
   })
@@ -615,7 +634,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
     })
     let caught: unknown
     try {
-      grantWrite(api, 'C:\\granted', sid, lowSid, world)
+      grantWrite(api, grantedDir, sid, lowSid, world)
     } catch (error) {
       caught = error
     }
@@ -632,7 +651,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       getNamedSecurityInfoW: readStub(craftGrantedAcl(sid, world, true, false), craftAclWithLabel(lowSid, true), 6n),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -647,7 +666,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       ),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -662,7 +681,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       ),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -677,7 +696,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       ),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -690,7 +709,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       getNamedSecurityInfoW: readStub(craftGrantedAcl(sid, world, true), null, 6n),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -703,7 +722,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       getNamedSecurityInfoW: readStub(craftGrantedAcl(sid, world, true), craftAclWithLabel(lowSid, false), 6n),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -716,7 +735,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       getNamedSecurityInfoW: readStub(craftGrantedAcl(sid, world, false), craftAclWithLabel(lowSid, true), 6n),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -733,7 +752,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       getNamedSecurityInfoW: readStub(acl, craftAclWithLabel(lowSid, true), 6n),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -751,7 +770,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       getNamedSecurityInfoW: readStub(acl, craftAclWithLabel(lowSid, true), 6n),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -768,7 +787,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       getNamedSecurityInfoW: readStub(craftGrantedAcl(sid, world, true), label, 6n),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -786,7 +805,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       getNamedSecurityInfoW: readStub(craftGrantedAcl(sid, world, true), label, 6n),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -804,7 +823,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       ),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 
@@ -821,7 +840,7 @@ describe('the exact-ACE/exact-label skip and ACL-walk defenses', () => {
       ),
       setNamedSecurityInfoW,
     })
-    grantWrite(api, 'C:\\granted', sid, lowSid, world)
+    grantWrite(api, grantedDir, sid, lowSid, world)
     expect(setNamedSecurityInfoW).toHaveBeenCalledTimes(1)
   })
 })

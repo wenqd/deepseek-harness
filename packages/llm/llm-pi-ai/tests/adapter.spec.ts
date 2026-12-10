@@ -828,9 +828,11 @@ describe('provider profile lifecycle', () => {
     }
 
     expect(await roles('acme-think')).toEqual(['system'])
-    // The switch is the only thing that changes it: the same route, same
-    // endpoint, same reasoning declaration still gets pi-ai's guess.
-    expect(await roles('acme-guess')).toEqual(['developer'])
+    //AI-GENERATED-BEGIN
+    // 溯源: app/patches/dsh-llm-pi-ai@0.2.3-alpha.2.patch —— 行为变更：无 catalog 的自定义路由
+    // 未显式配置时也默认保守 system 角色（自部署网关多拒绝 developer），不再走 pi-ai 的猜测。
+    expect(await roles('acme-guess')).toEqual(['system'])
+    //AI-GENERATED-END
   })
 
   it('sends a declared off value as the effort parameter instead of omitting it', async () => {

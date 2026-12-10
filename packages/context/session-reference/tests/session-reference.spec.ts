@@ -290,14 +290,19 @@ describe('session reference URI and inline mentions', () => {
     })
   })
 
-  it('rejects malformed explicit references and base64url-shaped bare candidates', () => {
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-session-reference@0.2.3-alpha.2.patch —— 行为变更：
+  // 裸候选串解码失败时原文保留（不再抛错），只有 Markdown 显式提及仍拒绝。
+  it('rejects malformed explicit references but keeps non-canonical bare candidates as text', () => {
     expect(() => decodeSessionReferenceUri('https://example.test')).toThrow(expectCode('SESSION_REFERENCE_INVALID_REFERENCE'))
-    expect(() => parseSessionReferenceText('see dsh-session:IiJ')).toThrow(expectCode('SESSION_REFERENCE_INVALID_REFERENCE'))
+    expect(parseSessionReferenceText('see dsh-session:IiJ')).toEqual({ text: 'see dsh-session:IiJ', references: [] })
     expect(() => parseSessionReferenceText('@[bad](dsh-session:%%%)')).toThrow(expectCode('SESSION_REFERENCE_INVALID_REFERENCE'))
     const nonString = `dsh-session:${Buffer.from(JSON.stringify({ id: 'x' })).toString('base64url')}`
     expect(() => decodeSessionReferenceUri(nonString)).toThrow(expectCode('SESSION_REFERENCE_INVALID_REFERENCE'))
     expect(() => decodeSessionReferenceUri('dsh-session:IiJ')).toThrow(expectCode('SESSION_REFERENCE_INVALID_REFERENCE'))
+    expect(parseSessionReferenceText(`see ${nonString}`)).toEqual({ text: `see ${nonString}`, references: [] })
   })
+  //AI-GENERATED-END
 })
 
 class RecordingSpill extends SpillStore {

@@ -65,7 +65,12 @@ describe('pi-ai gateway compatibility declarations', () => {
       .toThrow(/which is not configurable here/)
   })
 
-  it('keeps generic additions absent unless configured', () => {
-    expect(resolved({})).toBeUndefined()
+  //AI-GENERATED-BEGIN
+  // 溯源: app/patches/dsh-llm-pi-ai@0.2.3-alpha.2.patch —— 行为变更：无 catalog 的自定义路由
+  // 默认保守 supportsDeveloperRole:false（自部署网关多拒绝 developer 角色），显式配置可覆盖。
+  it('keeps generic additions absent unless configured, except the conservative developer-role default', () => {
+    expect(resolved({})).toEqual({ supportsDeveloperRole: false })
+    expect(resolved({ supportsDeveloperRole: true })).toMatchObject({ supportsDeveloperRole: true })
   })
+  //AI-GENERATED-END
 })
